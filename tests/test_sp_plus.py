@@ -52,6 +52,28 @@ def test_score_list_week0():
     assert not g.oriented and g.margin_for("Fresno State") == pytest.approx(-14.2) and g.spread is None
 
 
+def test_week0_tab_joins_cfbd_week_1(con):
+    """SP+ posts a 'Week 0' tab; CFBD files those games under Week 1. They must not be dropped."""
+    db.upsert_df(con, "teams", pd.DataFrame([
+        {"team_id": t, "school": n, "abbreviation": None, "conference": None, "classification": "fbs",
+         "alternate_names": []} for t, n in ((2305, "Kansas"), (278, "Fresno State"))]), "team_id")
+    games = GameIndex(pd.DataFrame([
+        {"game_id": 1, "season": 2025, "week": 1, "season_type": "regular", "start_date": "2025-08-23T23:00:00Z",
+         "home_id": 2305, "away_id": 278, "neutral_site": False, "home_points": 31, "away_points": 7},
+        {"game_id": 2, "season": 2025, "week": 1, "season_type": "regular", "start_date": "2025-08-30T16:00:00Z",
+         "home_id": 278, "away_id": 2305, "neutral_site": False, "home_points": 20, "away_points": 21}]))
+    rows = [["Team", "Conference", "SP+", "", "date", "FBS vs. FBS"],
+            ["Ohio State", "Big Ten", "26.1", "", "2025-08-23", "Kansas 35.4, Fresno State 21.2"]]
+    tab = sp_plus.parse_week_rows(rows, 2025, 0, "regular", "FBS Week 0")
+    pub = sp_plus.inferred_published_at(games, 2025, tab.games)
+    r = sp_plus.to_parse_result(tab.games, tab.ratings, games, TeamResolver.from_db(con),
+                                datetime(2026, 1, 1, tzinfo=timezone.utc), pub, True)
+    assert [i["issue"] for i in r.issues] == []
+    p = r.projections[0]
+    assert p.game_id == 1 and p.exp_margin == pytest.approx(14.2)
+    assert p.published_at == pd.Timestamp("2025-08-23T22:00:00Z")
+
+
 def test_bare_number_spread_is_not_guessed():
     rows = [GAME_HDR, ["2024-09-28", "", "Auburn at Georgia", "Georgia", "10.5", "0.77", "31-21", "-7.5",
                        "Georgia", "", "", "", ""]]

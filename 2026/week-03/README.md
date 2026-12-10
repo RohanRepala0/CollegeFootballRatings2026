@@ -12,7 +12,7 @@ Backtest week: the model, fit on seasons before 2026 only, applied to this week'
 | Sat Sep 19, 12:00 PM ET | Kent State at Ohio State | **Under 58.5** | Totals, early number | — | +2.4% | ❌ L (-1.00) · Kent State 3, Ohio State 59 |
 | Sat Sep 19, 3:30 PM ET | SMU at Louisville | **Under 59.5** | Totals, early number | — | +6.4% | ❌ L (-1.00) · SMU 31, Louisville 41 |
 | Sat Sep 19, 4:00 PM ET | Western Kentucky at Indiana | **Under 59.5** | Totals, early number | — | +3.2% | ✅ W (+0.91) · Western Kentucky 0, Indiana 38 |
-| Sat Sep 19, 4:15 PM ET | Mississippi State at South Carolina | **Under 59.25** | Totals, closing number | — | +3.0% | ❌ L (-1.00) · Mississippi State 41, South Carolina 34 |
+| Sat Sep 19, 4:15 PM ET | Mississippi State at South Carolina | **Under 59.25** | Totals, closing number | — | +3.2% | ❌ L (-1.00) · Mississippi State 41, South Carolina 34 |
 | Sat Sep 19, 4:15 PM ET | Mississippi State at South Carolina | **Under 58.5** | Totals, early number | — | +3.2% | ❌ L (-1.00) · Mississippi State 41, South Carolina 34 |
 | Sat Sep 19, 7:30 PM ET | LSU at Ole Miss | **Under 58.5** | Totals, early number | — | +4.5% | ✅ W (+0.91) · LSU 24, Ole Miss 32 |
 | Sat Sep 19, 11:00 PM ET | Fresno State at San José State | **Under 51.5** | Totals, early number | — | +2.3% | ✅ W (+0.91) · Fresno State 26, San José State 10 |

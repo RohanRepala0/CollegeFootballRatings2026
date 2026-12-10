@@ -7,8 +7,13 @@ Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with th
 | | Signals | Record |
 |---|---:|---|
 | Live, posted before kickoff | 9 | 7–2, +4.36 units |
-| Backtest, out-of-sample | 102 | 51–50–1, -3.64 units |
+| Backtest, out-of-sample | 103 | 49–53–1, -8.45 units |
 | Real bets logged (`cfb log-bet`) | 0 | none logged yet |
+
+## Season status
+
+Regular season: Weeks 1–14 are final and every week has a folder (774 FBS-vs-FBS games rated and graded).
+Still to play: Navy at Army (Week 15, Sat Dec 12) and 40 bowl and playoff games (Dec 15 – Jan 3). Each is graded once it is played. The record's rules cover the regular season; bowls sit outside them.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/cumulative-dark.png">
@@ -26,17 +31,17 @@ Live signals are frozen when posted and graded at the price shown. Backtest week
 
 | Week | Signals | Record | Status |
 |---|---:|---|---|
-| [Week 1](week-01/) | 6 | 3–3, -0.27 units | backtest |
+| [Week 1](week-01/) | 7 | 3–4, -1.27 units | backtest |
 | [Week 2](week-02/) | 11 | 9–2, +6.18 units | backtest |
 | [Week 3](week-03/) | 8 | 4–4, -0.36 units | backtest |
 | [Week 4](week-04/) | 8 | 5–3, +1.55 units | backtest |
-| [Week 5](week-05/) | 4 | 2–2, -0.18 units | backtest |
-| [Week 6](week-06/) | 7 | 2–5, -3.18 units | backtest |
+| [Week 5](week-05/) | 5 | 3–2, +0.73 units | backtest |
+| [Week 6](week-06/) | 6 | 1–5, -4.09 units | backtest |
 | [Week 7](week-07/) | 4 | 3–1, +1.73 units | live |
 | [Week 8](week-08/) | 5 | 4–1, +2.64 units | live |
-| [Week 9](week-09/) | 9 | 2–6–1, -4.18 units | backtest |
-| [Week 10](week-10/) | 11 | 5–6, -1.45 units | backtest |
-| [Week 11](week-11/) | 12 | 8–4, +3.27 units | backtest |
+| [Week 9](week-09/) | 9 | 1–7–1, -6.09 units | backtest |
+| [Week 10](week-10/) | 13 | 6–7, -1.55 units | backtest |
+| [Week 11](week-11/) | 10 | 6–4, +1.45 units | backtest |
 | [Week 12](week-12/) | 13 | 7–6, +0.36 units | backtest |
 | [Week 13](week-13/) | 12 | 3–9, -6.27 units | backtest |
 | [Week 14](week-14/) | 1 | 1–0, +0.91 units | backtest |
@@ -47,9 +52,9 @@ Every final week scored the same way, walk-forward: distributions, source weight
 
 | Rule | Signals | Record | Win % | Units | ROI | Line value |
 |---|---:|---|---:|---:|---:|---:|
-| Totals, early number (headline) | 83 | 45–38 | 54.2% | +2.91 | +3.5% (±10.5%) | +0.89 pts |
-| Totals, closing number | 20 | 9–11 | 45.0% | -2.82 | -14.1% (±21.8%) | — |
-| Spreads, closing number | 9 | 5–3–1 | 62.5% | +1.55 | +17.2% | — |
+| Totals, early number (headline) | 84 | 45–39 | 53.6% | +1.91 | +2.3% (±10.5%) | +0.87 pts |
+| Totals, closing number | 25 | 12–13 | 48.0% | -2.09 | -8.4% (±19.5%) | — |
+| Spreads, closing number | 5 | 1–3–1 | 25.0% | -2.09 | -41.8% | — |
 | Spreads, early number | 2 | 0–2 | 0.0% | -2.00 | -100.0% | +1.38 pts |
 
 Check: for the live weeks (7, 8), this walk-forward run picks exactly the games and sides that were posted before kickoff.

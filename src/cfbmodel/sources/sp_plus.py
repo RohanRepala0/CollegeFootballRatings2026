@@ -655,7 +655,8 @@ def to_parse_result(
     out = ParseResult()
     suffix = "|published_at=inferred" if published_inferred else ""
     for g in sheet_games:
-        pub = published_at.get((g.week, g.season_type))
+        week = cfbd_week(g.week, g.season_type)
+        pub = published_at.get((g.week, g.season_type)) or published_at.get((week, g.season_type))
         if pub is None:
             out.issues.append({"tab": g.tab, "row": g.row, "issue": "no_published_at"})
             continue
@@ -663,7 +664,7 @@ def to_parse_result(
         if id1 is None or id2 is None:
             continue
         when = datetime.combine(g.date, time(12)) if g.date else None
-        game = games.find(g.season, id1, id2, week=g.week, date=when,
+        game = games.find(g.season, id1, id2, week=week, date=when,
                           season_type=g.season_type if g.season_type == "postseason" else None)
         if game is None:
             out.issues.append({"tab": g.tab, "row": g.row, "issue": "no_cfbd_game", "text": f"{g.team1} / {g.team2}"})
@@ -699,12 +700,18 @@ def to_parse_result(
     return out
 
 
+def cfbd_week(week: int | None, season_type: str = "regular") -> int | None:
+    """SP+ has a 'Week 0' tab; CFBD files those late-August games under Week 1."""
+    return 1 if week == 0 and season_type == "regular" else week
+
+
 def inferred_published_at(games: GameIndex, season: int, sheet_games: list[SheetGame]) -> dict:
-    """One hour before each tab-week's first kickoff (archives carry no timestamp)."""
+    """One hour before each tab-week's first kickoff (archives carry no timestamp). Week 0 maps to
+    CFBD Week 1, whose first kickoff is the Week 0 opener."""
     out = {}
     for week, stype in {(g.week, g.season_type) for g in sheet_games}:
         if week is not None:
-            out[(week, stype)] = games.inferred_published_at(season, week, stype)
+            out[(week, stype)] = games.inferred_published_at(season, cfbd_week(week, stype), stype)
         else:
             post = games.games[(games.games.season == season) & (games.games.season_type == "postseason")]
             if len(post):

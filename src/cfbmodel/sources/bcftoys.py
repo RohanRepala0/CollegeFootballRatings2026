@@ -179,7 +179,9 @@ def published_times(games: GameIndex, season: int, bcf_games: list[BCFGame]) -> 
     out = {}
     for week, post in {(g.week, g.postseason) for g in bcf_games}:
         if week is not None:
-            t = games.inferred_published_at(season, week, "postseason" if post else "regular")
+            # a 'Week 0' heading is CFBD Week 1 (CFBD has no week 0); its first kickoff is the opener
+            t = games.inferred_published_at(season, 1 if week == 0 and not post else week,
+                                            "postseason" if post else "regular")
             if t is None and not post:
                 t = games.inferred_published_at(season, week, "postseason")
         else:

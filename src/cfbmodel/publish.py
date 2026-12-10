@@ -228,7 +228,7 @@ def _week_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, week: int) -
         else:
             parts.append(f"Live: posted {_et(posted)}, before every signal's kickoff. Signals are frozen once "
                          "posted; only results are added.\n")
-        show_now = bets.now_ev.notna().any()
+        show_now = "now_ev" in bets and bets.now_ev.notna().any()
         parts += ["## Signals\n", "1 unit each. Totals at −110 at the early-week number from SP+'s sheet; spreads at "
                   "the listed book's price.\n"]
         if show_now:
@@ -264,7 +264,9 @@ def publish_week(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: in
     out.mkdir(parents=True, exist_ok=True)
     bets_path, rt_path = out / "bets.csv", out / "ratings.csv"
     now = pd.Timestamp(now or utcnow()).tz_convert("UTC")
+    cols = BET_COLS
     if bets_path.exists() and rt_path.exists():           # frozen: refresh finals and results only
+        cols = list(pd.read_csv(bets_path, nrows=0).columns) or BET_COLS   # keep the file's own columns
         bets = pd.read_csv(bets_path, keep_default_na=False, na_values=[""], float_precision="round_trip")
         bets["kickoff"] = pd.to_datetime(bets.kickoff, utc=True)
         rt = pd.read_csv(rt_path, float_precision="round_trip")
@@ -295,7 +297,7 @@ def publish_week(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: in
             bets = pd.DataFrame(columns=BET_COLS)
         asof = now
     bets = _grade(bets, con) if len(bets) else bets
-    bets = bets.reindex(columns=BET_COLS)
+    bets = bets.reindex(columns=cols)
     bets.to_csv(bets_path, index=False)
     rt.to_csv(rt_path, index=False)
     (out / "ratings.md").write_text(_ratings_md(rt, season, week, asof))
@@ -327,6 +329,7 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
              f"| Live, posted before kickoff | {len(posted)} | {_record_line(posted)} |",
              f"| Backtest, out-of-sample | {len(backfilled)} | {_record_line(backfilled)} |",
              f"| Real bets logged (`cfb log-bet`) | {len(real)} | {real_line} |\n"]
+    parts += _season_status(con, season, weeks)
     parts += [picture(f"charts/{c}", f"{season} {c} units") for c in charts]
     parts += ["Live signals are frozen when posted and graded at the price shown. Backtest weeks apply the same rules "
               f"with a model fit on seasons before {season} only, so it never saw those games. Closing-number signals "
@@ -353,6 +356,36 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(parts))
     return path
+
+
+def _season_status(con, season: int, week_files: list[Path]) -> list[str]:
+    """What is final and covered, and what is still to be played."""
+    g = con.execute("""SELECT season_type, week, start_date, home_team, away_team, home_points FROM games
+                       WHERE season = ? AND home_division = 'fbs' AND away_division = 'fbs'""", [season]).df()
+    if g.empty:
+        return []
+    reg = g[g.season_type == "regular"]
+    done_weeks = sorted(int(w) for w, d in reg.groupby("week") if d.home_points.notna().all())
+    folders = {int(p.parent.name.split("-")[1]) for p in week_files}
+    covered = [w for w in done_weeks if w in folders]
+    n_final = int(reg[reg.week.isin(covered)].home_points.notna().sum())
+    lines = ["## Season status\n"]
+    if covered:
+        lines.append(f"Regular season: Weeks {covered[0]}–{covered[-1]} are final and every week has a folder "
+                     f"({n_final} FBS-vs-FBS games rated and graded).")
+    left = reg[reg.home_points.isna()]
+    todo = [f"{r.away_team} at {r.home_team} (Week {int(r.week)}, {_et(r.start_date).split(',')[0]})"
+            for r in left.sort_values("start_date").itertuples()][:3]
+    post = g[(g.season_type == "postseason") & g.home_points.isna()]
+    if todo or len(post):
+        rest = ", ".join(todo) + (f"{' and ' if todo else ''}{len(post)} bowl and playoff games "
+                                  f"({pd.Timestamp(post.start_date.min()):%b %-d} – {pd.Timestamp(post.start_date.max()):%b %-d})"
+                                  if len(post) else "")
+        lines.append(f"Still to play: {rest}. Each is graded once it is played. The record's rules cover the "
+                     "regular season; bowls sit outside them.\n")
+    else:
+        lines.append("Every game of the season is final.\n")
+    return lines
 
 
 def _season_by_rule(con, cfg: BacktestConfig, season: int, allb: pd.DataFrame) -> list[str]:
