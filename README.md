@@ -119,8 +119,9 @@ cfb ingest-csc --fresh                    # CSC NIL Go + revenue-share percentil
 
 Ratings and bets are posted by week in [`2026/`](2026/README.md): each `week-NN/` folder has the week's
 actionable bets (`README.md`, `bets.csv`) and the model's ratings for every FBS game (`ratings.md`,
-`ratings.csv`). A week's bets are frozen once written; re-running only adds results. Weeks 1-6 are
-backtest weeks: the same rules with a model fit only on earlier seasons.
+`ratings.csv`). A week's bets are frozen once written; re-running only adds results. Weeks 7 and 8
+were posted live, before kickoff. Weeks 1-6 and 9-14 are backtest weeks: the same rules with a model
+fit only on earlier seasons, run after the games. The season page has the full-season record by rule.
 
 ```bash
 uv run cfb backfill-cfbd --season 2026 --fresh   # scores and current lines (3 CFBD calls)

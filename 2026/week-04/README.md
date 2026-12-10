@@ -13,7 +13,7 @@ Backtest week: the model, fit on seasons before 2026 only, applied to this week'
 | Sat Sep 26, 12:00 PM ET | Colorado State at UTSA | **Under 58.5** | Totals, early number | — | +2.1% | ❌ L (-1.00) · Colorado State 45, UTSA 59 |
 | Sat Sep 26, 3:30 PM ET | Oklahoma at Georgia | **Over 43.5** | Totals, early number | — | +2.8% | ✅ W (+0.91) · Oklahoma 13, Georgia 41 |
 | Sat Sep 26, 3:30 PM ET | Iowa at Michigan | **Over 37.5** | Totals, early number | — | +5.6% | ✅ W (+0.91) · Iowa 20, Michigan 19 |
-| Sat Sep 26, 7:00 PM ET | Oklahoma State at West Virginia | **Under 60.5** | Totals, early number | — | +3.1% | ❌ L (-1.00) · Oklahoma State 41, West Virginia 24 |
+| Sat Sep 26, 7:00 PM ET | Oklahoma State at West Virginia | **Under 60.5** | Totals, early number | — | +3.0% | ❌ L (-1.00) · Oklahoma State 41, West Virginia 24 |
 | Sat Sep 26, 7:45 PM ET | Missouri at Mississippi State | **Under 58.5** | Totals, early number | — | +2.5% | ✅ W (+0.91) · Missouri 24, Mississippi State 31 |
 | Sat Sep 26, 9:00 PM ET | Oregon State at UTEP | **Under 55.5** | Totals, early number | — | +4.7% | ✅ W (+0.91) · Oregon State 33, UTEP 7 |
 

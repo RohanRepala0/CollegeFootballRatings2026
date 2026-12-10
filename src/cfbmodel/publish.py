@@ -228,7 +228,7 @@ def _week_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, week: int) -
         else:
             parts.append(f"Live: posted {_et(posted)}, before every signal's kickoff. Signals are frozen once "
                          "posted; only results are added.\n")
-        show_now = bets.now_ev.notna().any()
+        show_now = "now_ev" in bets and bets.now_ev.notna().any()
         parts += ["## Signals\n", "1 unit each. Totals at −110 at the early-week number from SP+'s sheet; spreads at "
                   "the listed book's price.\n"]
         if show_now:
@@ -264,10 +264,12 @@ def publish_week(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: in
     out.mkdir(parents=True, exist_ok=True)
     bets_path, rt_path = out / "bets.csv", out / "ratings.csv"
     now = pd.Timestamp(now or utcnow()).tz_convert("UTC")
+    cols = BET_COLS
     if bets_path.exists() and rt_path.exists():           # frozen: refresh finals and results only
-        bets = pd.read_csv(bets_path, keep_default_na=False, na_values=[""])
+        cols = list(pd.read_csv(bets_path, nrows=0).columns) or BET_COLS   # keep the file's own columns
+        bets = pd.read_csv(bets_path, keep_default_na=False, na_values=[""], float_precision="round_trip")
         bets["kickoff"] = pd.to_datetime(bets.kickoff, utc=True)
-        rt = pd.read_csv(rt_path)
+        rt = pd.read_csv(rt_path, float_precision="round_trip")
         rt["kickoff"] = pd.to_datetime(rt.kickoff, utc=True)
         fresh = con.execute(f"SELECT game_id, home_points, away_points FROM games WHERE season = {int(season)} "
                             f"AND week = {int(week)}").df().set_index("game_id")
@@ -295,7 +297,7 @@ def publish_week(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: in
             bets = pd.DataFrame(columns=BET_COLS)
         asof = now
     bets = _grade(bets, con) if len(bets) else bets
-    bets = bets.reindex(columns=BET_COLS)
+    bets = bets.reindex(columns=cols)
     bets.to_csv(bets_path, index=False)
     rt.to_csv(rt_path, index=False)
     (out / "ratings.md").write_text(_ratings_md(rt, season, week, asof))
@@ -327,6 +329,7 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
              f"| Live, posted before kickoff | {len(posted)} | {_record_line(posted)} |",
              f"| Backtest, out-of-sample | {len(backfilled)} | {_record_line(backfilled)} |",
              f"| Real bets logged (`cfb log-bet`) | {len(real)} | {real_line} |\n"]
+    parts += _season_status(con, season, weeks)
     parts += [picture(f"charts/{c}", f"{season} {c} units") for c in charts]
     parts += ["Live signals are frozen when posted and graded at the price shown. Backtest weeks apply the same rules "
               f"with a model fit on seasons before {season} only, so it never saw those games. Closing-number signals "
@@ -339,6 +342,7 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
         wk = int(p.parent.name.split("-")[1])
         parts.append(f"| [Week {wk}]({p.parent.name}/) | {len(b)} | {_record_line(b) if len(b) else '—'} | {status} |")
     if cfg is not None:
+        parts += _season_by_rule(con, cfg, season, allb)
         parts += _longer_backtest(con, cfg, season, sdir, backtest_chart, picture)
     parts += ["\n## Rules\n",
               "- **Totals, early number** (headline): bet the over or under at the O/U printed in SP+'s weekly sheet "
@@ -352,6 +356,73 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(parts))
     return path
+
+
+def _season_status(con, season: int, week_files: list[Path]) -> list[str]:
+    """What is final and covered, and what is still to be played."""
+    g = con.execute("""SELECT season_type, week, start_date, home_team, away_team, home_points FROM games
+                       WHERE season = ? AND home_division = 'fbs' AND away_division = 'fbs'""", [season]).df()
+    if g.empty:
+        return []
+    reg = g[g.season_type == "regular"]
+    done_weeks = sorted(int(w) for w, d in reg.groupby("week") if d.home_points.notna().all())
+    folders = {int(p.parent.name.split("-")[1]) for p in week_files}
+    covered = [w for w in done_weeks if w in folders]
+    n_final = int(reg[reg.week.isin(covered)].home_points.notna().sum())
+    lines = ["## Season status\n"]
+    if covered:
+        lines.append(f"Regular season: Weeks {covered[0]}–{covered[-1]} are final and every week has a folder "
+                     f"({n_final} FBS-vs-FBS games rated and graded).")
+    left = reg[reg.home_points.isna()]
+    todo = [f"{r.away_team} at {r.home_team} (Week {int(r.week)}, {_et(r.start_date).split(',')[0]})"
+            for r in left.sort_values("start_date").itertuples()][:3]
+    post = g[(g.season_type == "postseason") & g.home_points.isna()]
+    if todo or len(post):
+        rest = ", ".join(todo) + (f"{' and ' if todo else ''}{len(post)} bowl and playoff games "
+                                  f"({pd.Timestamp(post.start_date.min()):%b %-d} – {pd.Timestamp(post.start_date.max()):%b %-d})"
+                                  if len(post) else "")
+        lines.append(f"Still to play: {rest}. Each is graded once it is played. The record's rules cover the "
+                     "regular season; bowls sit outside them.\n")
+    else:
+        lines.append("Every game of the season is final.\n")
+    return lines
+
+
+def _season_by_rule(con, cfg: BacktestConfig, season: int, allb: pd.DataFrame) -> list[str]:
+    """Every final week of `season` scored by each rule, walk-forward (the record), with a check that
+    it picks what the live weeks actually posted."""
+    rec = season_record(con, cfg, season)
+    weeks = rec["weeks_final"]
+    if not weeks:
+        return []
+    names = {("total", "early"): "Totals, early number (headline)", ("total", "close"): "Totals, closing number",
+             ("spread", "close"): "Spreads, closing number", ("spread", "early"): "Spreads, early number"}
+    order = [("total", "early"), ("total", "close"), ("spread", "close"), ("spread", "early")]
+    by = {(s["market"], s["timing"]): s for s in rec["strategies"]}
+    lines = [f"\n## Full season by rule, Weeks {weeks[0]}–{weeks[-1]}\n",
+             "Every final week scored the same way, walk-forward: distributions, source weights and market weights "
+             f"fit on seasons before {season} only, and only projections published before each kickoff. All bets "
+             "1 unit at −110. Line value is how far the closing number moved toward the bet (early-number rules "
+             "only; closing-number bets have none by definition).\n",
+             "| Rule | Signals | Record | Win % | Units | ROI | Line value |", "|---|---:|---|---:|---:|---:|---:|"]
+    for key in order:
+        s = by.get(key)
+        if not s or not s.get("bets"):
+            continue
+        rec_s = f"{s['w']}–{s['l']}" + (f"–{s['p']}" if s.get("p") else "")
+        roi = "—" if s.get("roi") is None else (f"{s['roi']:+.1%}" + (
+            f" (±{s['roi_se']:.1%})" if s.get("roi_se") is not None and s["bets"] >= 10 else ""))
+        clv = f"{s['clv_points']:+.2f} pts" if key[1] == "early" and s.get("clv_points") is not None else "—"
+        lines.append(f"| {names[key]} | {s['bets']} | {rec_s} | {s['win_pct']:.1%} | {s['units']:+.2f} | {roi} | {clv} |")
+    live = allb[(allb.status == "posted") & (allb.market == "total")]
+    if len(live):
+        picks = pd.DataFrame(rec["picks"])
+        wf = picks[(picks.market == "total") & (picks.timing == "early") & picks.week.isin(live.week.unique())]
+        same = set(zip(wf.game_id.astype(int), wf.side)) == set(zip(live.game_id.astype(int), live.side))
+        wks = ", ".join(str(int(w)) for w in sorted(live.week.unique()))
+        lines.append(f"\nCheck: for the live weeks ({wks}), this walk-forward run "
+                     f"{'picks exactly the games and sides that were posted before kickoff' if same else 'differs from what was posted before kickoff; the posted picks are the record of those weeks'}.\n")
+    return lines
 
 
 def _longer_backtest(con, cfg: BacktestConfig, season: int, sdir: Path, backtest_chart, picture) -> list[str]:

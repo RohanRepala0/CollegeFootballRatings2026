@@ -197,6 +197,8 @@ def test_publish_week_folders_freeze_and_label(league, tmp_path, monkeypatch):
     assert (tmp_path / "2023" / "charts" / "cumulative-dark.png").exists() and "<picture>" in index
     assert (tmp_path / "2023" / "charts" / "backtest-light.png").exists() and "## Backtest, 2022–2022" in index
     assert "[Week 11](week-11/)" in index and "[Week 12](week-12/)" in index
+    assert "## Full season by rule" in index and "| Totals, early number (headline) |" in index
+    assert "Check: for the live weeks (12), this walk-forward run" in index
 
 
 def test_week_picks_price_the_same_side_at_your_books_now(league):
