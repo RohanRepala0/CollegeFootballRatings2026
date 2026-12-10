@@ -265,9 +265,9 @@ def publish_week(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: in
     bets_path, rt_path = out / "bets.csv", out / "ratings.csv"
     now = pd.Timestamp(now or utcnow()).tz_convert("UTC")
     if bets_path.exists() and rt_path.exists():           # frozen: refresh finals and results only
-        bets = pd.read_csv(bets_path, keep_default_na=False, na_values=[""])
+        bets = pd.read_csv(bets_path, keep_default_na=False, na_values=[""], float_precision="round_trip")
         bets["kickoff"] = pd.to_datetime(bets.kickoff, utc=True)
-        rt = pd.read_csv(rt_path)
+        rt = pd.read_csv(rt_path, float_precision="round_trip")
         rt["kickoff"] = pd.to_datetime(rt.kickoff, utc=True)
         fresh = con.execute(f"SELECT game_id, home_points, away_points FROM games WHERE season = {int(season)} "
                             f"AND week = {int(week)}").df().set_index("game_id")
@@ -339,6 +339,7 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
         wk = int(p.parent.name.split("-")[1])
         parts.append(f"| [Week {wk}]({p.parent.name}/) | {len(b)} | {_record_line(b) if len(b) else '—'} | {status} |")
     if cfg is not None:
+        parts += _season_by_rule(con, cfg, season, allb)
         parts += _longer_backtest(con, cfg, season, sdir, backtest_chart, picture)
     parts += ["\n## Rules\n",
               "- **Totals, early number** (headline): bet the over or under at the O/U printed in SP+'s weekly sheet "
@@ -352,6 +353,43 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(parts))
     return path
+
+
+def _season_by_rule(con, cfg: BacktestConfig, season: int, allb: pd.DataFrame) -> list[str]:
+    """Every final week of `season` scored by each rule, walk-forward (the record), with a check that
+    it picks what the live weeks actually posted."""
+    rec = season_record(con, cfg, season)
+    weeks = rec["weeks_final"]
+    if not weeks:
+        return []
+    names = {("total", "early"): "Totals, early number (headline)", ("total", "close"): "Totals, closing number",
+             ("spread", "close"): "Spreads, closing number", ("spread", "early"): "Spreads, early number"}
+    order = [("total", "early"), ("total", "close"), ("spread", "close"), ("spread", "early")]
+    by = {(s["market"], s["timing"]): s for s in rec["strategies"]}
+    lines = [f"\n## Full season by rule, Weeks {weeks[0]}–{weeks[-1]}\n",
+             "Every final week scored the same way, walk-forward: distributions, source weights and market weights "
+             f"fit on seasons before {season} only, and only projections published before each kickoff. All bets "
+             "1 unit at −110. Line value is how far the closing number moved toward the bet (early-number rules "
+             "only; closing-number bets have none by definition).\n",
+             "| Rule | Signals | Record | Win % | Units | ROI | Line value |", "|---|---:|---|---:|---:|---:|---:|"]
+    for key in order:
+        s = by.get(key)
+        if not s or not s.get("bets"):
+            continue
+        rec_s = f"{s['w']}–{s['l']}" + (f"–{s['p']}" if s.get("p") else "")
+        roi = "—" if s.get("roi") is None else (f"{s['roi']:+.1%}" + (
+            f" (±{s['roi_se']:.1%})" if s.get("roi_se") is not None and s["bets"] >= 10 else ""))
+        clv = f"{s['clv_points']:+.2f} pts" if key[1] == "early" and s.get("clv_points") is not None else "—"
+        lines.append(f"| {names[key]} | {s['bets']} | {rec_s} | {s['win_pct']:.1%} | {s['units']:+.2f} | {roi} | {clv} |")
+    live = allb[(allb.status == "posted") & (allb.market == "total")]
+    if len(live):
+        picks = pd.DataFrame(rec["picks"])
+        wf = picks[(picks.market == "total") & (picks.timing == "early") & picks.week.isin(live.week.unique())]
+        same = set(zip(wf.game_id.astype(int), wf.side)) == set(zip(live.game_id.astype(int), live.side))
+        wks = ", ".join(str(int(w)) for w in sorted(live.week.unique()))
+        lines.append(f"\nCheck: for the live weeks ({wks}), this walk-forward run "
+                     f"{'picks exactly the games and sides that were posted before kickoff' if same else 'differs from what was posted before kickoff; the posted picks are the record of those weeks'}.\n")
+    return lines
 
 
 def _longer_backtest(con, cfg: BacktestConfig, season: int, sdir: Path, backtest_chart, picture) -> list[str]:

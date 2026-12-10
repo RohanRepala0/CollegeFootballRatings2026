@@ -6,8 +6,8 @@ Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with th
 
 | | Signals | Record |
 |---|---:|---|
-| Live, posted before kickoff | 9 | 3–1, +1.73 units |
-| Backtest, out-of-sample | 44 | 25–19, +3.73 units |
+| Live, posted before kickoff | 9 | 7–2, +4.36 units |
+| Backtest, out-of-sample | 102 | 51–50–1, -3.64 units |
 | Real bets logged (`cfb log-bet`) | 0 | none logged yet |
 
 <picture>
@@ -33,7 +33,27 @@ Live signals are frozen when posted and graded at the price shown. Backtest week
 | [Week 5](week-05/) | 4 | 2–2, -0.18 units | backtest |
 | [Week 6](week-06/) | 7 | 2–5, -3.18 units | backtest |
 | [Week 7](week-07/) | 4 | 3–1, +1.73 units | live |
-| [Week 8](week-08/) | 5 | no results yet | live |
+| [Week 8](week-08/) | 5 | 4–1, +2.64 units | live |
+| [Week 9](week-09/) | 9 | 2–6–1, -4.18 units | backtest |
+| [Week 10](week-10/) | 11 | 5–6, -1.45 units | backtest |
+| [Week 11](week-11/) | 12 | 8–4, +3.27 units | backtest |
+| [Week 12](week-12/) | 13 | 7–6, +0.36 units | backtest |
+| [Week 13](week-13/) | 12 | 3–9, -6.27 units | backtest |
+| [Week 14](week-14/) | 1 | 1–0, +0.91 units | backtest |
+
+## Full season by rule, Weeks 1–14
+
+Every final week scored the same way, walk-forward: distributions, source weights and market weights fit on seasons before 2026 only, and only projections published before each kickoff. All bets 1 unit at −110. Line value is how far the closing number moved toward the bet (early-number rules only; closing-number bets have none by definition).
+
+| Rule | Signals | Record | Win % | Units | ROI | Line value |
+|---|---:|---|---:|---:|---:|---:|
+| Totals, early number (headline) | 83 | 45–38 | 54.2% | +2.91 | +3.5% (±10.5%) | +0.89 pts |
+| Totals, closing number | 20 | 9–11 | 45.0% | -2.82 | -14.1% (±21.8%) | — |
+| Spreads, closing number | 9 | 5–3–1 | 62.5% | +1.55 | +17.2% | — |
+| Spreads, early number | 2 | 0–2 | 0.0% | -2.00 | -100.0% | +1.38 pts |
+
+Check: for the live weeks (7, 8), this walk-forward run picks exactly the games and sides that were posted before kickoff.
+
 
 ## Backtest, 2022–2025
 
