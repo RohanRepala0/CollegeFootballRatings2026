@@ -63,22 +63,22 @@ def _game(r) -> str:
 
 
 def ratings(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, week: int, params: dict,
-            dist) -> pd.DataFrame:
+            dist, season_type: str = "regular") -> pd.DataFrame:
     """One row per game: your book's spread, the model's line and win probability, each source's
     projection, and totals (early O/U, current consensus, model total)."""
     from .blend import point_in_time_projections
     from .weekly import bet_card
 
-    card = bet_card(con, season, week, params, dist)
+    card = bet_card(con, season, week, params, dist, season_type=season_type)
     if card.empty:
         return pd.DataFrame()
     home = card[card.side == "home"].set_index("game_id")
-    games = con.execute("SELECT * FROM games WHERE season = ? AND week = ? AND season_type = 'regular'",
-                        [season, week]).df().set_index("game_id")
+    games = con.execute("SELECT * FROM games WHERE season = ? AND week = ? AND season_type = ?",
+                        [season, week, season_type]).df().set_index("game_id")
     proj = point_in_time_projections(con, games.reset_index(), log=False)
     margin = proj.pivot_table(index="game_id", columns="source", values="exp_margin", aggfunc="last")
     total = proj.pivot_table(index="game_id", columns="source", values="exp_total", aggfunc="last")
-    tot = week_picks(con, cfg, season, week)
+    tot = week_picks(con, cfg, season, week, season_type)
     tot = tot.set_index("game_id") if len(tot) else pd.DataFrame()
     rows = []
     for gid, c in home.iterrows():
@@ -104,22 +104,23 @@ def ratings(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, we
 
 
 def live_bets(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, week: int, params: dict,
-              dist) -> pd.DataFrame:
+              dist, season_type: str = "regular") -> pd.DataFrame:
     """Bets a live week posts: totals at the early O/U (headline rule) and spread sides that clear
     the EV bar at your books' current numbers."""
     from .weekly import bet_card
 
     games = con.execute("SELECT game_id, start_date, home_team, away_team, neutral_site FROM games "
-                        "WHERE season = ? AND week = ?", [season, week]).df().set_index("game_id")
+                        "WHERE season = ? AND week = ? AND season_type = ?",
+                        [season, week, season_type]).df().set_index("game_id")
     rows = []
-    tot = week_picks(con, cfg, season, week)
+    tot = week_picks(con, cfg, season, week, season_type)
     for r in (tot[tot.pick].itertuples() if len(tot) else []):
         g = games.loc[r.game_id]
         rows.append({"game_id": r.game_id, "kickoff": g.start_date, "game": _game(g), "market": "total",
                      "timing": "early", "side": r.side, "line": r.early_total, "price": -110.0,
                      "pick": f"{r.side.title()} {r.early_total:g}", "model": f"total {r.model_total:.1f}",
                      "ev": r.ev, "now_book": r.now_book, "now_line": r.now_line, "now_ev": r.now_ev})
-    card = bet_card(con, season, week, params, dist)
+    card = bet_card(con, season, week, params, dist, season_type=season_type)
     for r in (card[(card.stake_units > 0) & (card.status == "upcoming")].itertuples() if len(card) else []):
         g = games.loc[r.game_id]
         team = g.home_team if r.side == "home" else g.away_team
@@ -188,8 +189,8 @@ def _book_line(r) -> str:
     return f"{team} −{abs(r.home_spread):g}"
 
 
-def _ratings_md(rt: pd.DataFrame, season: int, week: int, asof: datetime) -> str:
-    lines = [f"# {season} · Week {week} ratings\n",
+def _ratings_md(rt: pd.DataFrame, season: int, week: int, asof: datetime, title: str | None = None) -> str:
+    lines = [f"# {title or f'{season} · Week {week} ratings'}\n",
              f"Lines as of {_et(asof)}. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on "
              "the market for spreads). Win % is the favorite's chance to win outright.\n",
              "| Kickoff | Game | Line | Model | Win % | SP+ | BCF | Early O/U | Now | Model total | Final |",
@@ -305,6 +306,209 @@ def publish_week(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: in
     return out
 
 
+# ---------------------------------------------------------------- postseason
+
+POST_DIR = "postseason"
+
+
+def game_notes(con: duckdb.DuckDBPyConnection, season: int) -> dict[int, str]:
+    """CFBD's note per postseason game ('College Football Playoff Quarterfinal at the Rose Bowl ...')."""
+    import json
+
+    row = con.execute("""SELECT path_on_disk FROM raw_snapshots WHERE source = 'cfbd' AND url LIKE '%/games%'
+                         AND url LIKE ? ORDER BY fetched_at DESC LIMIT 1""", [f"%year={season}%"]).fetchone()
+    if not row or not Path(row[0]).exists():
+        return {}
+    return {int(g["id"]): (g.get("notes") or "") for g in json.loads(Path(row[0]).read_text())
+            if g.get("seasonType") == "postseason"}
+
+
+def cfp_round(note: str) -> str | None:
+    n = (note or "").lower()
+    if "national championship" in n:
+        return "Championship"
+    if "playoff" not in n:
+        return None
+    for key, name in (("first round", "First round"), ("quarterfinal", "Quarterfinal"), ("semifinal", "Semifinal")):
+        if key in n:
+            return name
+    return "Playoff"
+
+
+def _bowl(note: str) -> str:
+    """'College Football Playoff Quarterfinal at the Vrbo Fiesta Bowl' -> 'Vrbo Fiesta Bowl'."""
+    if " at the " in (note or ""):
+        return note.split(" at the ", 1)[1].replace(" Presented by Prudential", "")
+    return note or ""
+
+
+def _bowl_history(con, cp: BacktestConfig, season: int) -> list[str]:
+    """How the rules did on past postseason games, walk-forward (fit on earlier seasons only)."""
+    from copy import copy
+
+    from . import backtest as bt
+    from . import totals
+    from .backtest import ats_summary
+
+    c = copy(cp)
+    c.seasons = [s for s in cp.seasons if s < season]
+    post = set(con.execute("SELECT game_id FROM games WHERE season_type = 'postseason'").df().game_id)
+    tr, sr = totals.run(con, c), bt.run(con, c)
+    rows = []
+    for name, key, res in (("Totals, early number (headline)", "blend_early", tr),
+                           ("Totals, closing number", "blend_close", tr),
+                           ("Spreads, closing number", "blend_close", sr), ("Spreads, early number", "blend_early", sr)):
+        b = res.bets.get(key, pd.DataFrame())
+        b = b[b.game_id.isin(post)] if len(b) else b
+        if b.empty:
+            continue
+        st = ats_summary(b)
+        clv = f"{b.clv_points.mean():+.2f} pts" if key == "blend_early" else "—"
+        rows.append(f"| {name} | {len(b)} | {int(st['w'])}–{int(st['l'])}" + (f"–{int(st['p'])}" if st["p"] else "")
+                    + f" | {b.profit.sum():+.2f} | {clv} |")
+    if not rows:
+        return []
+    span = f"{min(c.seasons[c.min_train_seasons:])}–{max(c.seasons)}"
+    return [f"## The same rules in past bowls and playoffs, {span}\n",
+            "Walk-forward: each season's bowls scored by a model fit only on earlier seasons. Small samples: read them "
+            "as a sanity check, not as an edge.\n",
+            "| Rule | Signals | Record | Units | Line value |", "|---|---:|---|---:|---:|", *rows, ""]
+
+
+def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes: dict[int, str],
+                       history: list[str]) -> str:
+    parts = [f"# {season} · Postseason\n",
+             "Bowls and the College Football Playoff. Games that had not kicked off when they were first written here "
+             "are **live** (posted before kickoff); games that had already started are **backtest** (same rules, "
+             f"model fit on seasons before {season}). Rows are frozen once written; new games are added as their "
+             "matchups are set.\n"]
+    by_game = bets.groupby("game_id") if len(bets) else None
+    cfp = rt[rt.game_id.map(lambda g: cfp_round(notes.get(int(g), "")) is not None)] if len(rt) else rt
+    if len(cfp):
+        parts += ["## College Football Playoff\n",
+                  "Model = SP+ (and BCF Toys FEI when posted) blended with the betting market. Win % is the favorite's "
+                  "chance to win outright. A pick is listed only when it clears the +2% EV bar; otherwise the model "
+                  "agrees with the market.\n",
+                  "| Round | Kickoff | Game | Line | Model | Win % | O/U → model total | Pick | Result |",
+                  "|---|---|---|---|---|---:|---|---|---|"]
+        for r in cfp.sort_values("kickoff").itertuples():
+            note = notes.get(int(r.game_id), "")
+            fav = max(r.home_win_prob, 1 - r.home_win_prob) if pd.notna(r.home_win_prob) else np.nan
+            favteam = (r.home_team if r.home_win_prob >= 0.5 else r.away_team) if pd.notna(r.home_win_prob) else ""
+            picks = by_game.get_group(r.game_id) if by_game is not None and r.game_id in by_game.groups else None
+            pick = "—" if picks is None else "; ".join(
+                f"**{b.pick}** ({'live' if b.status == 'posted' else 'backtest'}, EV {b.ev:+.1%})"
+                for b in picks.itertuples())
+            if pd.notna(r.home_points):
+                res = f"{r.away_team} {int(r.away_points)}, {r.home_team} {int(r.home_points)}"
+                if picks is not None:
+                    res += " · " + ", ".join({"win": "✅", "loss": "❌", "push": "➖"}.get(b.result, "")
+                                             for b in picks.itertuples())
+            else:
+                res = "pending"
+            ou = f"{_fmt(r.early_total)} → {_fmt(r.model_total)}" if pd.notna(r.early_total) else "—"
+            rnd = cfp_round(note) + (f" · {_bowl(note)}" if " at the " in note else "")
+            parts.append(f"| {rnd} | {_et(r.kickoff)} | "
+                         f"{r.away_team} {'vs' if r.neutral_site else 'at'} {r.home_team} | {_book_line(r)} | "
+                         f"{_side_line(r, r.model_margin)} | "
+                         f"{'—' if np.isnan(fav) else f'{fav:.0%} {favteam}'} | {ou} | {pick} | {res} |")
+        parts.append("")
+    parts += ["## Signals\n", "1 unit each. Totals at −110 at the O/U in SP+'s postseason sheet (posted by Dec 10); "
+              "spreads at the listed book's current number. **Now** is the best current number at your books (DraftKings "
+              "via CFBD) when the row was written and the same bet's EV there: the record grades every signal at its "
+              "listed number, but below +2% the early-number edge was already gone.\n"]
+    if len(bets):
+        parts += ["| Kickoff | Game | Bowl | Bet | Rule | EV | Now | Status | Result |",
+                  "|---|---|---|---|---|---:|---|---|---|"]
+        for b in bets.sort_values("kickoff").itertuples():
+            res = {"win": "✅ W", "loss": "❌ L", "push": "➖ P"}.get(b.result, "pending")
+            res = f"{res} ({b.units:+.2f}) · {b.final}" if b.result else res
+            note = notes.get(int(b.game_id), "")
+            rnd = cfp_round(note)
+            bowl = (rnd + (f" · {_bowl(note)}" if " at the " in note else "")) if rnd else (note or "—")
+            now = "—" if pd.isna(getattr(b, "now_ev", np.nan)) else (
+                f"{BOOK_NAMES.get(str(b.now_book).split(' ')[0], b.now_book)} {b.now_line:g} · {b.now_ev:+.1%}")
+            parts.append(f"| {_et(b.kickoff)} | {b.game} | {bowl} | **{b.pick}** | {b.rule} | "
+                         f"{'—' if pd.isna(b.ev) else f'{b.ev:+.1%}'} | {now} | "
+                         f"{'live' if b.status == 'posted' else 'backtest'} | {res} |")
+        live, bf = bets[bets.status == "posted"], bets[bets.status == "backfilled"]
+        parts.append(f"\n**Live:** {_record_line(live) if len(live) else 'none yet'}. "
+                     f"**Backtest:** {_record_line(bf) if len(bf) else 'none'}.\n")
+    else:
+        parts.append("No signals yet: nothing cleared the +2% EV bar.\n")
+    parts += history
+    parts.append(f"## Ratings\n\nEvery postseason game's line, model line and win probability: [ratings.md](ratings.md) · "
+                 f"[ratings.csv](ratings.csv) ({len(rt)} games).\n")
+    return "\n".join(parts)
+
+
+def publish_postseason(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, root: Path | None = None,
+                       now: datetime | None = None, history: bool = True) -> Path:
+    """<season>/postseason/: every bowl and playoff game with a line. Like a week folder, rows are frozen
+    once written, but the folder grows: a game seen for the first time is added, as live signals if it
+    has not kicked off and as backtest signals (the walk-forward record) if it has."""
+    from copy import copy
+
+    from .record import season_signals
+    from .weekly import load_production
+
+    out = (root or config.ROOT) / str(season) / POST_DIR
+    out.mkdir(parents=True, exist_ok=True)
+    now = pd.Timestamp(now or utcnow()).tz_convert("UTC")
+    cp = copy(cfg)
+    cp.include_postseason = True
+    params, dist = load_production()
+    bets_path, rt_path = out / "bets.csv", out / "ratings.csv"
+    old_b = (pd.read_csv(bets_path, keep_default_na=False, na_values=[""], float_precision="round_trip")
+             if bets_path.exists() else pd.DataFrame(columns=BET_COLS))
+    old_rt = pd.read_csv(rt_path, float_precision="round_trip") if rt_path.exists() else pd.DataFrame()
+    for df in (old_b, old_rt):
+        if len(df):
+            df["kickoff"] = pd.to_datetime(df.kickoff, utc=True)
+    fresh = ratings(con, cp, season, 1, params, dist, "postseason")
+    fresh = fresh[(fresh.kickoff.notna())] if len(fresh) else fresh
+    new_rt = fresh[~fresh.game_id.isin(old_rt.game_id)] if len(old_rt) and len(fresh) else fresh
+    started = set(new_rt[new_rt.kickoff <= now].game_id) if len(new_rt) else set()
+    upcoming = set(new_rt[new_rt.kickoff > now].game_id) if len(new_rt) else set()
+    parts = []
+    if started:
+        picks = season_signals(con, cp, season)
+        p = picks[picks.game_id.isin(started)]
+        if len(p):
+            parts.append(pd.DataFrame({"game_id": p.game_id, "kickoff": pd.to_datetime(p.start_date, utc=True),
+                                       "game": p.game, "market": p.market, "timing": p.timing, "side": p.side,
+                                       "line": p.line, "price": -110.0, "pick": p.pick, "model": "", "ev": p.ev}))
+    if upcoming:
+        live = live_bets(con, cp, season, 1, params, dist, "postseason")
+        if len(live):
+            live = live[live.game_id.isin(upcoming) & (pd.to_datetime(live.kickoff, utc=True) > now)]
+            parts.append(live)
+    new_b = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
+    if len(new_b):
+        new_b["kickoff"] = pd.to_datetime(new_b.kickoff, utc=True)
+        new_b["season"], new_b["week"] = season, 1
+        new_b["rule"] = [RULES[(m, t)] for m, t in zip(new_b.market, new_b.timing)]
+        new_b["posted_at"] = now.isoformat()
+        new_b["status"] = np.where(new_b.kickoff > now, "posted", "backfilled")
+    bets = pd.concat([old_b, new_b], ignore_index=True) if len(new_b) else old_b
+    rt = pd.concat([old_rt, new_rt], ignore_index=True) if len(old_rt) else new_rt
+    if len(rt):
+        scores = con.execute(f"SELECT game_id, home_points, away_points FROM games WHERE season = {int(season)} "
+                             "AND season_type = 'postseason'").df().set_index("game_id")
+        rt["home_points"] = rt.game_id.map(scores.home_points)
+        rt["away_points"] = rt.game_id.map(scores.away_points)
+        rt = rt.sort_values(["kickoff", "game_id"]).reset_index(drop=True)
+    bets = _grade(bets, con) if len(bets) else bets
+    bets = bets.reindex(columns=BET_COLS)
+    bets.to_csv(bets_path, index=False)
+    rt.to_csv(rt_path, index=False)
+    notes = game_notes(con, season)
+    (out / "ratings.md").write_text(_ratings_md(rt, season, 1, now, title=f"{season} · Postseason ratings"))
+    (out / "README.md").write_text(_postseason_readme(bets, rt, season, notes,
+                                                      _bowl_history(con, cp, season) if history else []))
+    return out
+
+
 def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path | None = None,
                          cfg: BacktestConfig | None = None) -> Path:
     from .charts import backtest_chart, picture, season_charts
@@ -317,7 +521,11 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
         b = pd.read_csv(p, keep_default_na=False, na_values=[""])
         frames.append(b.assign(folder=p.parent.name))
     allb = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=BET_COLS + ["folder"])
-    posted, backfilled = allb[allb.status == "posted"], allb[allb.status == "backfilled"]
+    post_path = sdir / POST_DIR / "bets.csv"
+    postb = (pd.read_csv(post_path, keep_default_na=False, na_values=[""]).assign(folder=POST_DIR)
+             if post_path.exists() else pd.DataFrame(columns=BET_COLS + ["folder"]))
+    everything = pd.concat([allb, postb], ignore_index=True) if len(postb) else allb
+    posted, backfilled = everything[everything.status == "posted"], everything[everything.status == "backfilled"]
     real = real_bets(con, season)
     real_line = "none logged yet" if real.empty else _record_line(real.rename(columns={"profit": "units"}))
     charts = season_charts(allb, sdir / "charts", season) if len(allb) else []
@@ -341,6 +549,12 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
                   else "live" if len(b) else "no signals")
         wk = int(p.parent.name.split("-")[1])
         parts.append(f"| [Week {wk}]({p.parent.name}/) | {len(b)} | {_record_line(b) if len(b) else '—'} | {status} |")
+    if post_path.exists():
+        status = ("backtest" if len(postb) and (postb.status == "backfilled").all()
+                  else "live + backtest" if len(postb) and (postb.status == "backfilled").any()
+                  else "live" if len(postb) else "no signals")
+        parts.append(f"| [Postseason]({POST_DIR}/) (bowls, playoff) | {len(postb)} | "
+                     f"{_record_line(postb) if len(postb) else '—'} | {status} |")
     if cfg is not None:
         parts += _season_by_rule(con, cfg, season, allb)
         parts += _longer_backtest(con, cfg, season, sdir, backtest_chart, picture)
@@ -376,13 +590,17 @@ def _season_status(con, season: int, week_files: list[Path]) -> list[str]:
     left = reg[reg.home_points.isna()]
     todo = [f"{r.away_team} at {r.home_team} (Week {int(r.week)}, {_et(r.start_date).split(',')[0]})"
             for r in left.sort_values("start_date").itertuples()][:3]
+    post_all = g[g.season_type == "postseason"]
+    if len(post_all) and post_all.home_points.notna().any():
+        lines.append(f"Postseason: {int(post_all.home_points.notna().sum())} of {len(post_all)} bowl and playoff "
+                     "games played; see [postseason/](postseason/).")
     post = g[(g.season_type == "postseason") & g.home_points.isna()]
     if todo or len(post):
         rest = ", ".join(todo) + (f"{' and ' if todo else ''}{len(post)} bowl and playoff games "
                                   f"({pd.Timestamp(post.start_date.min()):%b %-d} – {pd.Timestamp(post.start_date.max()):%b %-d})"
                                   if len(post) else "")
-        lines.append(f"Still to play: {rest}. Each is graded once it is played. The record's rules cover the "
-                     "regular season; bowls sit outside them.\n")
+        lines.append(f"Still to play: {rest}. Each is graded once it is played. The full-season record below "
+                     "is the regular season; bowls and the playoff are tracked in their own folder.\n")
     else:
         lines.append("Every game of the season is final.\n")
     return lines

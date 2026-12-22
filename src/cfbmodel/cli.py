@@ -114,16 +114,23 @@ def ingest_sp(season: int = typer.Option(...), xlsx: Optional[Path] = typer.Opti
 
     con = _con()
     games, resolver = GameIndex.from_db(con, [season]), _resolver(con)
+    snap_time = None
     if download:
-        xlsx = Fetcher(con).fetch("sp_plus", sp_plus.workbook_xlsx_url(season), fresh=True, ext="xlsx").path
+        snap = Fetcher(con).fetch("sp_plus", sp_plus.workbook_xlsx_url(season), fresh=True, ext="xlsx")
+        xlsx, snap_time = snap.path, snap.fetched_at
         typer.echo(f"downloaded {xlsx}")
     if xlsx is not None:
         sheet = sp_plus.read_workbook(xlsx, season)
         fetched_at, live_pub = db.utcnow(), {}
+        if snap_time is None:                       # a workbook we downloaded earlier: its fetch time
+            row = con.execute("SELECT fetched_at FROM raw_snapshots WHERE path_on_disk = ?",
+                              [str(Path(xlsx).resolve())]).fetchone()
+            snap_time = row[0] if row else None
     else:
         sheet, live_pub = sp_plus.fetch_season(Fetcher(con), season, config.secrets().google_api_key, live_week)
         fetched_at = db.utcnow()
     published = sp_plus.inferred_published_at(games, season, sheet.games)
+    published.update(sp_plus.snapshot_published_at(games, season, sheet.games, snap_time))
     archived = [g for g in sheet.games if (g.week, g.season_type) not in live_pub]
     result = sp_plus.to_parse_result(archived, sheet.ratings, games, resolver, fetched_at, published, True)
     if live_pub:
@@ -213,11 +220,13 @@ def picks(season: int = typer.Option(...), week: int = typer.Option(...)):
 
 @app.command()
 def publish(season: int = typer.Option(...), week: list[int] = typer.Option(None, help="Repeatable."),
-            all_weeks: bool = typer.Option(False, "--all", help="Every week with projections so far.")):
+            all_weeks: bool = typer.Option(False, "--all", help="Every week with projections so far."),
+            postseason: bool = typer.Option(False, "--postseason", help="Bowls and the playoff: <season>/postseason/.")):
     """Write <season>/week-NN/ folders (ratings and actionable bets) and <season>/README.md.
 
-    A week is frozen once written: re-running only adds final scores and results."""
-    from .publish import publish_season_index, publish_week, week_dir
+    A week is frozen once written: re-running only adds final scores and results. The postseason
+    folder is frozen row by row: games are added as their matchups are set."""
+    from .publish import publish_postseason, publish_season_index, publish_week, week_dir
     from .record import season_record
 
     con, cfg = _con(), BacktestConfig.from_settings()
@@ -229,6 +238,8 @@ def publish(season: int = typer.Option(...), week: list[int] = typer.Option(None
     rec = season_record(con, cfg, season) if new else None
     for w in sorted(weeks):
         typer.echo(f"wrote {publish_week(con, cfg, season, w, rec=rec)}")
+    if postseason:
+        typer.echo(f"wrote {publish_postseason(con, cfg, season)}")
     typer.echo(f"wrote {publish_season_index(con, season, cfg=cfg)}")
 
 

@@ -83,7 +83,8 @@ def test_bare_number_spread_is_not_guessed():
 
 
 @pytest.mark.parametrize("title,expected", [
-    ("FBS Week 0", ("week", 0)), ("Week 3 FBS", ("week", 3)), ("FBS BOWL PICKS", ("bowl", None)),
+    ("FBS Week 0", ("week", 0)), ("FBS POSTSEASON PROJECTIONS", ("bowl", None)), ("BOWL PICKS", ("bowl", None)),
+    ("FCS BOWL PICKS", None), ("Week 3 FBS", ("week", 3)), ("FBS BOWL PICKS", ("bowl", None)),
     ("FBS bowls (and Week 16)", ("bowl", None)), ("FCS Week 3", None), ("FBS FINAL", None),
     ("TOP 766 Week 15", None), ("SP+ performance", None), ("postgame win expectancy", None),
 ])
@@ -186,3 +187,31 @@ def test_projected_total_uses_ou_diff_when_consistent():
 def test_workbook_xlsx_url_needs_no_key():
     assert sp_plus.workbook_xlsx_url(2026).endswith("/export?format=xlsx")
     assert "/pub?output=xlsx" in sp_plus.workbook_xlsx_url(2023)     # 2023 is published-to-web
+
+
+def test_postseason_tab_dated_by_its_snapshot_and_finds_army_navy(con):
+    """A postseason tab downloaded mid-postseason is dated by that download (it grows as matchups
+    are set). Army-Navy sits in it but is a regular-season game in CFBD."""
+    db.upsert_df(con, "teams", pd.DataFrame([
+        {"team_id": t, "school": n, "abbreviation": None, "conference": None, "classification": "fbs",
+         "alternate_names": []} for t, n in ((349, "Army"), (2426, "Navy"), (61, "Georgia"), (2, "Auburn"))]), "team_id")
+    games = GameIndex(pd.DataFrame([
+        {"game_id": 15, "season": 2026, "week": 15, "season_type": "regular", "start_date": "2026-12-12T20:00:00Z",
+         "home_id": 349, "away_id": 2426, "neutral_site": True, "home_points": None, "away_points": None},
+        {"game_id": 99, "season": 2026, "week": 1, "season_type": "postseason", "start_date": "2027-01-01T21:00:00Z",
+         "home_id": 61, "away_id": 2, "neutral_site": True, "home_points": None, "away_points": None}]))
+    hdr = ["Date", "Time (ET)", "Game", "Proj. winner", "Proj. margin", "Win prob.", "Proj. score (rounded)",
+           "Spread", "ATS Pick", "Spread diff", "O/U", "O/U pick", "O/U diff"]
+    rows = [hdr, ["2026-12-12", "15:00", "Army vs. Navy", "Army", "0.7", "0.52", "21-20", "Army -1.5", "Navy",
+                  "0.8", "38.5", "Over", "2.5"],
+            ["2027-01-01", "16:00", "Auburn vs. Georgia", "Georgia", "15.5", "0.83", "33-17", "Georgia -17.5",
+             "Auburn", "2.0", "49.5", "Over", "0.5"]]
+    tab = sp_plus.parse_week_rows(rows, 2026, None, "postseason", "FBS POSTSEASON PROJECTIONS")
+    snap = datetime(2026, 12, 10, 4, 19, tzinfo=timezone.utc)
+    pub = sp_plus.inferred_published_at(games, 2026, tab.games)
+    pub.update(sp_plus.snapshot_published_at(games, 2026, tab.games, snap))
+    r = sp_plus.to_parse_result(tab.games, tab.ratings, games, TeamResolver.from_db(con), snap, pub, True)
+    assert {p.game_id for p in r.projections} == {15, 99}
+    assert all(p.published_at == snap for p in r.projections)
+    # an archived season (downloaded after its last game) keeps the estimate
+    assert sp_plus.snapshot_published_at(games, 2026, tab.games, datetime(2027, 3, 1, tzinfo=timezone.utc)) == {}

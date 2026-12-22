@@ -48,7 +48,7 @@ _WEEK_PATTERNS = [
     re.compile(r"^\s*fbs\s+week\s+(\d+)\s*$", re.I),
     re.compile(r"^\s*week\s+(\d+)\s+fbs\s*$", re.I),
 ]
-_BOWL_PATTERN = re.compile(r"^\s*fbs\b.*\bbowl", re.I)
+_BOWL_PATTERN = re.compile(r"^\s*(fbs\b.*\b)?(bowl|postseason)", re.I)   # FBS BOWL PICKS, BOWL PICKS, FBS POSTSEASON ...
 _EXCLUDE = re.compile(r"\b(fcs|d2|d3|div|naia|top|final|postgame)\b", re.I)
 
 
@@ -666,6 +666,8 @@ def to_parse_result(
         when = datetime.combine(g.date, time(12)) if g.date else None
         game = games.find(g.season, id1, id2, week=week, date=when,
                           season_type=g.season_type if g.season_type == "postseason" else None)
+        if game is None and g.season_type == "postseason":     # Army-Navy sits in the postseason tab
+            game = games.find(g.season, id1, id2, week=None, date=when, season_type=None)
         if game is None:
             out.issues.append({"tab": g.tab, "row": g.row, "issue": "no_cfbd_game", "text": f"{g.team1} / {g.team2}"})
             continue
@@ -703,6 +705,19 @@ def to_parse_result(
 def cfbd_week(week: int | None, season_type: str = "regular") -> int | None:
     """SP+ has a 'Week 0' tab; CFBD files those late-August games under Week 1."""
     return 1 if week == 0 and season_type == "regular" else week
+
+
+def snapshot_published_at(games: GameIndex, season: int, sheet_games: list[SheetGame], snap_time) -> dict:
+    """A postseason tab downloaded while the postseason is still being played is dated by that
+    download: each game in it is proven to exist by then. (The tab grows as matchups are set, so a
+    first-kickoff estimate would date later-added games too early.) Archived seasons keep the
+    estimate."""
+    if snap_time is None or not any(g.season_type == "postseason" for g in sheet_games):
+        return {}
+    post = games.games[(games.games.season == season) & (games.games.season_type == "postseason")]
+    if post.empty or pd.Timestamp(snap_time) >= pd.Timestamp(post.start_date.max()):
+        return {}
+    return {(None, "postseason"): pd.Timestamp(snap_time).to_pydatetime()}
 
 
 def inferred_published_at(games: GameIndex, season: int, sheet_games: list[SheetGame]) -> dict:

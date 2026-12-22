@@ -6,14 +6,15 @@ Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with th
 
 | | Signals | Record |
 |---|---:|---|
-| Live, posted before kickoff | 9 | 7–2, +4.36 units |
-| Backtest, out-of-sample | 103 | 49–53–1, -8.45 units |
+| Live, posted before kickoff | 15 | 7–2, +4.36 units |
+| Backtest, out-of-sample | 106 | 52–53–1, -5.73 units |
 | Real bets logged (`cfb log-bet`) | 0 | none logged yet |
 
 ## Season status
 
-Regular season: Weeks 1–14 are final and every week has a folder (774 FBS-vs-FBS games rated and graded).
-Still to play: Navy at Army (Week 15, Sat Dec 12) and 40 bowl and playoff games (Dec 15 – Jan 3). Each is graded once it is played. The record's rules cover the regular season; bowls sit outside them.
+Regular season: Weeks 1–15 are final and every week has a folder (775 FBS-vs-FBS games rated and graded).
+Postseason: 12 of 44 bowl and playoff games played; see [postseason/](postseason/).
+Still to play: 32 bowl and playoff games (Dec 22 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/cumulative-dark.png">
@@ -45,15 +46,17 @@ Live signals are frozen when posted and graded at the price shown. Backtest week
 | [Week 12](week-12/) | 13 | 7–6, +0.36 units | backtest |
 | [Week 13](week-13/) | 12 | 3–9, -6.27 units | backtest |
 | [Week 14](week-14/) | 1 | 1–0, +0.91 units | backtest |
+| [Week 15](week-15/) | 2 | 2–0, +1.82 units | backtest |
+| [Postseason](postseason/) (bowls, playoff) | 7 | 1–0, +0.91 units | live + backtest |
 
-## Full season by rule, Weeks 1–14
+## Full season by rule, Weeks 1–15
 
 Every final week scored the same way, walk-forward: distributions, source weights and market weights fit on seasons before 2026 only, and only projections published before each kickoff. All bets 1 unit at −110. Line value is how far the closing number moved toward the bet (early-number rules only; closing-number bets have none by definition).
 
 | Rule | Signals | Record | Win % | Units | ROI | Line value |
 |---|---:|---|---:|---:|---:|---:|
-| Totals, early number (headline) | 84 | 45–39 | 53.6% | +1.91 | +2.3% (±10.5%) | +0.87 pts |
-| Totals, closing number | 25 | 12–13 | 48.0% | -2.09 | -8.4% (±19.5%) | — |
+| Totals, early number (headline) | 85 | 46–39 | 54.1% | +2.82 | +3.3% (±10.4%) | +0.89 pts |
+| Totals, closing number | 26 | 13–13 | 50.0% | -1.18 | -4.5% (±19.1%) | — |
 | Spreads, closing number | 5 | 1–3–1 | 25.0% | -2.09 | -41.8% | — |
 | Spreads, early number | 2 | 0–2 | 0.0% | -2.00 | -100.0% | +1.38 pts |
 

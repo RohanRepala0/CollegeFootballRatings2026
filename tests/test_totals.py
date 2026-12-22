@@ -235,3 +235,13 @@ def test_published_week_shows_now_column(league, tmp_path, monkeypatch):
     assert len(totals_rows) and (totals_rows.now_line == 47.5).all() and (totals_rows.now_book == "draftkings").all()
     text = (out / "README.md").read_text()
     assert "| Now |" in text and "DraftKings 47.5 · " in text
+
+
+def test_cfp_round_labels():
+    from cfbmodel import publish
+
+    assert publish.cfp_round("College Football Playoff First Round Game") == "First round"
+    note = "College Football Playoff Quarterfinal at the Rose Bowl Presented by Prudential"
+    assert publish.cfp_round(note) == "Quarterfinal" and publish._bowl(note) == "Rose Bowl"
+    assert publish.cfp_round("CFP National Championship Presented by AT&T") == "Championship"
+    assert publish.cfp_round("Valero Alamo Bowl") is None
