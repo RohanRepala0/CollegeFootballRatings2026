@@ -1,0 +1,71 @@
+"""Kalshi picks: selection, wording, grading and freezing (synthetic quotes)."""
+
+import pandas as pd
+import pytest
+
+from cfbmodel import db
+from cfbmodel import kalshi as k
+from cfbmodel.backtest import BacktestConfig
+
+
+def test_fee_and_outcomes():
+    assert k.fee(0.5) == pytest.approx(0.0175)
+    # "Auburn wins by over 7.5": Auburn (home) by 8 wins YES; NO wins on 7
+    assert k.contract_outcome("spread", 7.5, True, "yes", 28, 20) == "win"
+    assert k.contract_outcome("spread", 7.5, True, "no", 27, 20) == "win"
+    # NO on "Auburn" (home) is the away team winning
+    assert k.contract_outcome("winner", 0.0, True, "no", 20, 24) == "win"
+    assert k.contract_outcome("total", 54.5, None, "no", 27, 27) == "win"      # 54 < 54.5: under
+
+
+def _row(**kw):
+    base = {"game_id": 1, "kickoff": pd.Timestamp("2027-01-01T17:00Z"), "game": "Iowa vs Notre Dame",
+            "home_team": "Notre Dame", "away_team": "Iowa", "market": "total", "family": "total", "ticker": "T",
+            "contract": "Over 42.5 points", "side": "yes", "strike": 42.5, "team": None, "team_is_home": None,
+            "ask": 0.50, "depth": 800.0, "fee": 0.0175, "cost": 0.5175, "model": 0.547, "edge": 0.0295, "ev": 0.057,
+            "center": 44.0}
+    base.update(kw)
+    return base
+
+
+def test_picks_need_ev_edge_and_depth_and_take_one_per_family():
+    priced = pd.DataFrame([
+        _row(),
+        _row(ticker="T2", contract="Over 41.5 points", strike=41.5, ask=0.53, model=0.565, cost=0.5474, edge=0.0176,
+             ev=0.032),                                                   # same game and family, lower EV
+        _row(game_id=2, ticker="S", ev=0.09, edge=0.025, depth=1.0),      # thin: one contract
+        _row(game_id=3, ticker="W", ev=0.03, edge=0.010),                 # edge under 1.5 points
+    ])
+    p = k.picks(priced)
+    assert p.ticker.tolist() == ["T"]
+
+
+def test_bet_text_reads_like_a_ticket():
+    r = pd.Series(_row(market="winner", family="margin", side="no", strike=0.0, team="Notre Dame",
+                       team_is_home=True))
+    assert k.bet_text(r) == "Iowa to win"
+    r = pd.Series(_row(market="spread", family="margin", side="yes", strike=2.5, team="Iowa", team_is_home=False))
+    assert k.bet_text(r) == "Iowa -2.5"
+    assert k.bet_text(pd.Series(_row(side="no"))) == "Under 42.5"
+
+
+def test_post_freezes_rows_and_grades(con, tmp_path, monkeypatch):
+    db.insert_df(con, "games", pd.DataFrame([{
+        "game_id": 1, "season": 2026, "week": 1, "season_type": "postseason",
+        "start_date": pd.Timestamp("2027-01-01T17:00Z"), "home_id": 87, "away_id": 2294, "home_team": "Notre Dame",
+        "away_team": "Iowa", "neutral_site": True, "home_division": "fbs", "away_division": "fbs",
+        "home_points": None, "away_points": None}]))
+    first = pd.DataFrame([_row()])
+    monkeypatch.setattr(k, "price_open_contracts", lambda *a, **kw: first)
+    path = tmp_path / "kalshi.csv"
+    rows = k.post(con, BacktestConfig.from_settings(), 2026, path, now=pd.Timestamp("2026-12-23T00:10Z"))
+    assert rows.bet.tolist() == ["Over 42.5"] and rows.status.tolist() == ["posted"]
+    # a later pull with a different price for the same game and market changes nothing
+    monkeypatch.setattr(k, "price_open_contracts", lambda *a, **kw: pd.DataFrame([_row(ask=0.45, ev=0.15)]))
+    again = k.post(con, BacktestConfig.from_settings(), 2026, path, now=pd.Timestamp("2026-12-24T00:00Z"))
+    assert len(again) == 1 and again.ask.iloc[0] == 0.50
+    # graded once final: 27-20 is 47 > 42.5, a win paying (1 - cost) / cost
+    con.execute("UPDATE games SET home_points = 27, away_points = 20 WHERE game_id = 1")
+    graded = k.grade(pd.read_csv(path), con)
+    assert graded.result.tolist() == ["win"]
+    assert graded.units.iloc[0] == pytest.approx((1 - 0.5175) / 0.5175)
