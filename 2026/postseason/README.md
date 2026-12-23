@@ -41,6 +41,7 @@ Contracts on Kalshi whose ask is below the model's probability by at least 1.5 p
 |---|---|---|---|---:|---:|---:|---|---|
 | Tue Dec 22, 8:30 PM ET | Arizona State vs Washington | **Arizona State to win** | NO on 'Washington' | 23¢ | 26.3% | +8.6% | Tue Dec 22, 7:10 PM ET | pending |
 | Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | **Under 54.5** | NO on 'Over 54.5 points' | 26¢ | 30.0% | +9.8% | Tue Dec 22, 7:10 PM ET | pending |
+| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | **Louisville to win** | NO on 'Auburn' | 29¢ | 31.9% | +5.0% | Tue Dec 22, 7:13 PM ET | pending |
 | Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | **Penn State to win** | NO on 'Kentucky' | 41¢ | 44.9% | +5.2% | Tue Dec 22, 7:10 PM ET | pending |
 | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | **Over 42.5** | YES on 'Over 42.5 points' | 50¢ | 54.7% | +5.8% | Tue Dec 22, 7:10 PM ET | pending |
 | Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | **Wisconsin to win** | YES on 'Wisconsin' | 41¢ | 44.8% | +4.9% | Tue Dec 22, 7:10 PM ET | pending |
