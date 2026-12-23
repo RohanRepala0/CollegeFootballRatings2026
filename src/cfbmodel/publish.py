@@ -375,8 +375,28 @@ def _bowl_history(con, cp: BacktestConfig, season: int) -> list[str]:
             "| Rule | Signals | Record | Units | Line value |", "|---|---:|---|---:|---:|", *rows, ""]
 
 
+def _kalshi_md(k: pd.DataFrame | None) -> list[str]:
+    if k is None or k.empty:
+        return []
+    parts = ["## Kalshi picks\n",
+             "Contracts on Kalshi whose ask is below the model's probability by at least 1.5 points and +2% EV after "
+             "Kalshi's taker fee (0.07 × p × (1 − p) per contract), with at least 50 contracts offered at that price; "
+             "at most one margin and one total pick per game. The model is the sportsbook consensus blended with the "
+             "sources, so an edge here mostly means Kalshi prices the game differently from the books. Graded at the "
+             "price posted, 1 unit risked per pick. Not backtested on Kalshi's own price history.\n",
+             "| Kickoff | Game | Bet | Kalshi contract | Ask | Model | EV | Posted | Result |",
+             "|---|---|---|---|---:|---:|---:|---|---|"]
+    for r in k.sort_values("kickoff").itertuples():
+        res = {"win": "✅ W", "loss": "❌ L"}.get(r.result, "pending")
+        res = f"{res} ({r.units:+.2f}) · {r.final}" if r.result else res
+        parts.append(f"| {_et(r.kickoff)} | {r.game} | **{r.bet}** | {r.side.upper()} on '{r.contract}' | "
+                     f"{r.ask * 100:.0f}¢ | {r.model:.1%} | {r.ev:+.1%} | {_et(r.posted_at)} | {res} |")
+    parts.append(f"\n**Kalshi picks:** {_record_line(k)}\n")
+    return parts
+
+
 def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes: dict[int, str],
-                       history: list[str]) -> str:
+                       history: list[str], kalshi: pd.DataFrame | None = None) -> str:
     parts = [f"# {season} · Postseason\n",
              "Bowls and the College Football Playoff. Games that had not kicked off when they were first written here "
              "are **live** (posted before kickoff); games that had already started are **backtest** (same rules, "
@@ -436,6 +456,7 @@ def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes:
                      f"**Backtest:** {_record_line(bf) if len(bf) else 'none'}.\n")
     else:
         parts.append("No signals yet: nothing cleared the +2% EV bar.\n")
+    parts += _kalshi_md(kalshi)
     parts += history
     parts.append(f"## Ratings\n\nEvery postseason game's line, model line and win probability: [ratings.md](ratings.md) · "
                  f"[ratings.csv](ratings.csv) ({len(rt)} games).\n")
@@ -504,8 +525,17 @@ def publish_postseason(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, seas
     rt.to_csv(rt_path, index=False)
     notes = game_notes(con, season)
     (out / "ratings.md").write_text(_ratings_md(rt, season, 1, now, title=f"{season} · Postseason ratings"))
+    k_path = out / "kalshi.csv"
+    kalshi = None
+    if k_path.exists():
+        from .kalshi import COLS, grade
+
+        kalshi = pd.read_csv(k_path, keep_default_na=False, na_values=[""], float_precision="round_trip")
+        kalshi["kickoff"] = pd.to_datetime(kalshi.kickoff, utc=True)
+        kalshi = grade(kalshi, con)
+        kalshi.reindex(columns=COLS).to_csv(k_path, index=False)
     (out / "README.md").write_text(_postseason_readme(bets, rt, season, notes,
-                                                      _bowl_history(con, cp, season) if history else []))
+                                                      _bowl_history(con, cp, season) if history else [], kalshi))
     return out
 
 
@@ -526,6 +556,8 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
              if post_path.exists() else pd.DataFrame(columns=BET_COLS + ["folder"]))
     everything = pd.concat([allb, postb], ignore_index=True) if len(postb) else allb
     posted, backfilled = everything[everything.status == "posted"], everything[everything.status == "backfilled"]
+    k_path = sdir / POST_DIR / "kalshi.csv"
+    kal = pd.read_csv(k_path, keep_default_na=False, na_values=[""]) if k_path.exists() else pd.DataFrame()
     real = real_bets(con, season)
     real_line = "none logged yet" if real.empty else _record_line(real.rename(columns={"profit": "units"}))
     charts = season_charts(allb, sdir / "charts", season) if len(allb) else []
@@ -536,6 +568,8 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
              "## Record\n", "| | Signals | Record |", "|---|---:|---|",
              f"| Live, posted before kickoff | {len(posted)} | {_record_line(posted)} |",
              f"| Backtest, out-of-sample | {len(backfilled)} | {_record_line(backfilled)} |",
+             *([f"| Kalshi picks, live ([postseason](postseason/)) | {len(kal)} | {_record_line(kal)} |"]
+               if len(kal) else []),
              f"| Real bets logged (`cfb log-bet`) | {len(real)} | {real_line} |\n"]
     parts += _season_status(con, season, weeks)
     parts += [picture(f"charts/{c}", f"{season} {c} units") for c in charts]

@@ -243,6 +243,22 @@ def publish(season: int = typer.Option(...), week: list[int] = typer.Option(None
     typer.echo(f"wrote {publish_season_index(con, season, cfg=cfg)}")
 
 
+@app.command()
+def kalshi(season: int = typer.Option(...)):
+    """Post Kalshi picks for upcoming bowl and playoff games to <season>/postseason/kalshi.csv
+    (frozen once posted; graded on final scores), then refresh the postseason page."""
+    from . import kalshi as k
+    from .publish import POST_DIR, publish_postseason, publish_season_index
+
+    con, cfg = _con(), BacktestConfig.from_settings()
+    rows = k.post(con, cfg, season, config.ROOT / str(season) / POST_DIR / "kalshi.csv")
+    new = rows[rows.status == "posted"] if len(rows) else rows
+    cols = ["game", "bet", "side", "contract", "ask", "model", "ev", "depth", "posted_at"]
+    typer.echo(new[cols].to_string(index=False) if len(new) else "no Kalshi pick clears the bar")
+    typer.echo(f"wrote {publish_postseason(con, cfg, season)}")
+    typer.echo(f"wrote {publish_season_index(con, season, cfg=cfg)}")
+
+
 @app.command("backtest-totals")
 def backtest_totals(distribution: str = typer.Option("best", help="normal | normal_linear_sigma | normal_shift | "
                                                      "frequency_weighted | best (by model.distribution_metric)")):

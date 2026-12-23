@@ -8,6 +8,7 @@ Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with th
 |---|---:|---|
 | Live, posted before kickoff | 15 | 7–2, +4.36 units |
 | Backtest, out-of-sample | 106 | 52–53–1, -5.73 units |
+| Kalshi picks, live ([postseason](postseason/)) | 5 | no results yet |
 | Real bets logged (`cfb log-bet`) | 0 | none logged yet |
 
 ## Season status

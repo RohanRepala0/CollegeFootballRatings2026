@@ -33,6 +33,20 @@ Model = SP+ (and BCF Toys FEI when posted) blended with the betting market. Win 
 
 **Live:** no results yet. **Backtest:** 1–0, +0.91 units.
 
+## Kalshi picks
+
+Contracts on Kalshi whose ask is below the model's probability by at least 1.5 points and +2% EV after Kalshi's taker fee (0.07 × p × (1 − p) per contract), with at least 50 contracts offered at that price; at most one margin and one total pick per game. The model is the sportsbook consensus blended with the sources, so an edge here mostly means Kalshi prices the game differently from the books. Graded at the price posted, 1 unit risked per pick. Not backtested on Kalshi's own price history.
+
+| Kickoff | Game | Bet | Kalshi contract | Ask | Model | EV | Posted | Result |
+|---|---|---|---|---:|---:|---:|---|---|
+| Tue Dec 22, 8:30 PM ET | Arizona State vs Washington | **Arizona State to win** | NO on 'Washington' | 23¢ | 26.3% | +8.6% | Tue Dec 22, 7:10 PM ET | pending |
+| Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | **Under 54.5** | NO on 'Over 54.5 points' | 26¢ | 30.0% | +9.8% | Tue Dec 22, 7:10 PM ET | pending |
+| Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | **Penn State to win** | NO on 'Kentucky' | 41¢ | 44.9% | +5.2% | Tue Dec 22, 7:10 PM ET | pending |
+| Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | **Over 42.5** | YES on 'Over 42.5 points' | 50¢ | 54.7% | +5.8% | Tue Dec 22, 7:10 PM ET | pending |
+| Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | **Wisconsin to win** | YES on 'Wisconsin' | 41¢ | 44.8% | +4.9% | Tue Dec 22, 7:10 PM ET | pending |
+
+**Kalshi picks:** no results yet
+
 ## The same rules in past bowls and playoffs, 2022–2025
 
 Walk-forward: each season's bowls scored by a model fit only on earlier seasons. Small samples: read them as a sanity check, not as an edge.
