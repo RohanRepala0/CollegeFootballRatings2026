@@ -440,7 +440,8 @@ def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes:
                          f"{_side_line(r, r.model_margin)} | "
                          f"{'—' if np.isnan(fav) else f'{fav:.0%} {favteam}'} | {ou} | {pick} | {res} |")
         parts.append("\nFair odds for every round, every possible title game and the title, next to Kalshi's futures: "
-                     "[playoff.md](playoff.md) (`cfb bracket`).\n")
+                     "[playoff.md](playoff.md), with an interactive odds-and-edges board in [dashboard.html](dashboard.html) "
+                     "and posted futures in [futures.csv](futures.csv) (`cfb bracket`).\n")
     parts += ["## Signals\n", "1 unit each. Totals at −110 at the O/U in SP+'s postseason sheet (posted by Dec 10); "
               "spreads at the listed book's current number. **Now** is the best current number at your books (DraftKings "
               "via CFBD) when the row was written and the same bet's EV there: the record grades every signal at its "

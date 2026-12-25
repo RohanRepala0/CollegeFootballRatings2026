@@ -283,9 +283,25 @@ def bracket(season: int = typer.Option(...), sims: int = typer.Option(200_000)):
         raise typer.BadParameter("only the 2026-27 bracket is defined (cfbmodel.bracket.CFP_2026)")
     con = _con()
     params, _ = load_production()
-    out = br.build(con, season, br.CFP_2026, params, n=sims)
     quotes = br.kalshi_futures()
-    cmp = br.compare(out["sim"], quotes)
+    out, cmp = br.robust_compare(con, season, br.CFP_2026, params, quotes, n=sims)
+    out["kalshi_games"] = br.kalshi_games(br.CFP_2026)
+    from . import dashboard
+    from . import kalshi as k
+    from .publish import POST_DIR
+
+    post_dir = config.ROOT / str(season) / POST_DIR
+    try:
+        bowls = k.price_open_contracts(con, BacktestConfig.from_settings(), season)
+    except Exception as e:  # the dashboard still renders without the bowl board
+        typer.echo(f"bowl contracts skipped: {e}")
+        bowls = None
+    posted_path = post_dir / "kalshi.csv"
+    posted = pd.read_csv(posted_path, keep_default_na=False, na_values=[""]) if posted_path.exists() else None
+    out["futures"] = br.post_futures(cmp, con, season, br.CFP_2026, post_dir / "futures.csv")
+    dash = dashboard.write(dashboard.build_data(out, cmp, quotes, br.CFP_2026, bowls, posted, out["futures"]),
+                           post_dir / "dashboard.html")
+    typer.echo(f"wrote {dash}")
     path = config.ROOT / str(season) / "postseason" / "playoff.md"
     br.write_page(out, cmp, quotes, path)
     for t in sorted(out["sim"]["title"], key=lambda t: -out["sim"]["title"][t]):

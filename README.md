@@ -113,6 +113,7 @@ cfb log-bet GAME_ID --side home --line -6.5 --price -110 --stake 1 --book fandue
 cfb settle
 cfb grade                                 # win chances vs baselines and the de-vigged closing moneyline
 cfb kalshi --season 2026                  # post Kalshi picks for upcoming bowls and the playoff
+cfb bracket --season 2026                 # playoff fair odds vs Kalshi futures: playoff.md, dashboard.html, futures.csv
 cfb status                                # row counts, CFBD calls this month
 cfb ingest-csc --fresh                    # CSC NIL Go + revenue-share percentiles (see below)
 ```

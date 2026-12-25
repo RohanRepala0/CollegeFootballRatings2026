@@ -28,7 +28,8 @@ import pandas as pd
 from scipy.sparse import coo_matrix, vstack
 from scipy.sparse.linalg import lsqr
 
-from .grading import no_vig_home
+from . import odds
+
 
 
 @dataclass
@@ -37,6 +38,7 @@ class Bracket:
     quarterfinals: list[tuple[str, str]]           # (team, team) as CFBD names
     labels: list[str] = field(default_factory=list)  # e.g. 'Peach Bowl'
     semifinal_labels: list[str] = field(default_factory=list)
+    seeds: dict[str, int] = field(default_factory=dict)
 
 
 # 2026-27: Orange = Rose winner vs Peach winner; Sugar = Cotton winner vs Fiesta winner (no reseeding)
@@ -44,6 +46,7 @@ CFP_2026 = Bracket(
     quarterfinals=[("Georgia", "BYU"), ("Wake Forest", "Texas"), ("Notre Dame", "Iowa"), ("Utah", "Miami")],
     labels=["Peach Bowl", "Rose Bowl", "Cotton Bowl", "Fiesta Bowl"],
     semifinal_labels=["Orange Bowl (Jan 14)", "Sugar Bowl (Jan 15)"],
+    seeds={"Georgia": 1, "Utah": 2, "Notre Dame": 3, "Wake Forest": 4, "Texas": 5, "Miami": 7, "BYU": 8, "Iowa": 11},
 )
 
 
@@ -204,6 +207,21 @@ def kalshi_futures(client=None) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def kalshi_games(bracket: Bracket, client=None) -> dict[int, dict]:
+    """Kalshi's game-winner quote for the first team of each quarterfinal, by bracket position."""
+    from .kalshi import fetch_events
+
+    out = {}
+    for e in fetch_events("KXNCAAFGAME", client):
+        ms = {KALSHI_NAMES.get(m.get("yes_sub_title"), m.get("yes_sub_title")): m for m in e.get("markets", [])}
+        for i, (t1, t2) in enumerate(bracket.quarterfinals):
+            if t1 in ms and t2 in ms:
+                m = ms[t1]
+                out[i] = {"yes_bid": float(m.get("yes_bid_dollars") or 0), "yes_ask": float(m.get("yes_ask_dollars") or 1),
+                          "ticker": m.get("ticker")}
+    return out
+
+
 def compare(sim: dict, quotes: pd.DataFrame, min_ev: float = 0.02, min_edge: float = 0.015,
             min_depth: float = 50.0) -> pd.DataFrame:
     """Every quoted Kalshi futures contract next to the simulated probability; the better side of each."""
@@ -255,7 +273,8 @@ def build(con: duckdb.DuckDBPyConnection, season: int, bracket: Bracket, params:
         for t in pair:
             tid = res.resolve("*", t)
             teams[t] = TeamModel(t, tid, ratings.get(tid, 0.0), float(sp[tid]) if tid in sp.index else None)
-    ml = book_win_probs(con)            # quarterfinal chances: the books' moneylines, DraftKings first
+    ml = book_win_probs(con)            # quarterfinal chances: every book's moneyline, combined
+    per_book = odds.book_probs(odds.book_lines(con))
     games = con.execute("""SELECT game_id, home_id, away_id, neutral_site FROM games WHERE season = ?
                            AND season_type = 'postseason'""", [season]).df()
     # Anchor each quarterfinal pair to its own line: bowl lines carry news the season's lines do not
@@ -280,18 +299,41 @@ def build(con: duckdb.DuckDBPyConnection, season: int, bracket: Bracket, params:
         if gid and len(mkt):
             home_is_t1 = int(g.home_id.iloc[0]) == a
             line = float(mkt.iloc[0]) * (1 if home_is_t1 else -1)
+        t1_home = len(g) > 0 and int(g.home_id.iloc[0]) == a
         if gid and gid in ml.index:
             p_home = float(ml.loc[gid, "p_ml"])
-            p = p_home if int(g.home_id.iloc[0]) == a else 1 - p_home
+            p = p_home if t1_home else 1 - p_home
             src = f"{ml.loc[gid, 'book']} moneyline"
         else:
-            p, src = float(p_from_line(line, k)), "line through the curve"
+            p, src = float(p_from_line(line, k)), "consensus spread through the curve"
+        each = per_book[per_book.game_id == gid] if gid else per_book.iloc[0:0]
         qf_probs.append(p)
-        qf_rows.append({"game": label, "team": t1, "opponent": t2, "line": line, "p": p, "source": src,
-                        "p_from_line": float(p_from_line(line, k))})
+        qf_rows.append({"game": label, "game_id": gid, "team": t1, "opponent": t2, "line": line, "p": p, "source": src,
+                        "p_from_line": float(p_from_line(line, k)),
+                        "books": {r.book: float(r.p if t1_home else 1 - r.p) for r in each.itertuples()}})
     sim = simulate(bracket, teams, qf_probs, k, params["alpha"], err["line_rmse"], n=n)
     return {"teams": teams, "hfa": hfa, "error": err, "k": k, "qf": pd.DataFrame(qf_rows), "sim": sim,
             "alpha": params["alpha"]}
+
+
+def robust_compare(con, season: int, bracket: Bracket, params: dict, quotes: pd.DataFrame, n: int = 200_000,
+                   alt: str = "multiplicative") -> tuple[dict, pd.DataFrame]:
+    """Build with the production de-vig and again with `alt`; a contract is a pick only if it clears the
+    bar both ways. Futures edges are a few points, the same size as the swing from that one choice."""
+    out = build(con, season, bracket, params, n=n)
+    cmp = compare(out["sim"], quotes)
+    keep = odds.METHOD
+    try:
+        odds.METHOD = alt
+        out_alt = build(con, season, bracket, params, n=n)
+    finally:
+        odds.METHOD = keep
+    c2 = compare(out_alt["sim"], quotes)[["market", "contract", "side", "model", "ev", "pick"]]
+    cmp = cmp.merge(c2, on=["market", "contract", "side"], how="left", suffixes=("", "_alt"))
+    cmp["pick_one"] = cmp.pick
+    cmp["pick"] = cmp.pick & cmp.pick_alt.fillna(False).astype(bool)
+    out["alt"] = {"method": alt, "title": out_alt["sim"]["title"], "k": out_alt["k"], "sim": out_alt["sim"]}
+    return out, cmp
 
 
 def _pct(x: float) -> str:
@@ -314,9 +356,11 @@ def write_page(out: dict, cmp: pd.DataFrame, quotes: pd.DataFrame, path, bracket
              f"Built {now:%a %b %-d, %-I:%M %p ET} from {sim['n']:,} simulated brackets. Fair odds are the price at "
              "which a bet breaks even, with no margin. **Kalshi** shows the bid–ask when this was built.\n",
              "## How it is built\n",
-             "- **Quarterfinals:** each team's chance from DraftKings' moneyline with the margin removed "
-             "(graded walk-forward 2022–2026, it ties our model and is better calibrated for underdogs); the "
-             "Fiesta Bowl, which has no moneyline yet, from its spread.",
+             "- **Quarterfinals:** every book's moneyline with its margin removed (additive), combined by averaging "
+             "log-odds. On 2022–2026 closing lines that combination scored at least as well as any single book and "
+             "the additive de-vig beat the proportional one ([odds report](../../reports/odds_2026-12-25.md)). The "
+             "Fiesta Bowl has no moneyline yet, so it uses the consensus spread. Kalshi's own game price is shown "
+             "beside it as a second venue, not mixed in.",
              f"- **Semifinals and final (no lines yet):** a neutral-site line from *market ratings*, one number per team "
              f"fit to every FBS closing spread of 2026 (recent weeks weighted more), each quarterfinal pair anchored to "
              f"its own line, then blended with SP+ at the production weight ({out['alpha']:.0%} market).",
@@ -325,10 +369,16 @@ def write_page(out: dict, cmp: pd.DataFrame, quotes: pd.DataFrame, path, bracket
              f"{out['error']['bias']:+.2f}). Each simulated bracket draws every team's error once.",
              f"- **Line to win chance:** a curve fit to the books' de-vigged moneylines against their own spreads, "
              f"2022–2026 (a {7:.0f}-point favorite wins {p_from_line(7, out['k']):.0%}).\n",
-             "## Bracket\n", "| Quarterfinal | Matchup | Line | Win chance | From |", "|---|---|---|---:|---|"]
-    for r in out["qf"].itertuples():
+             "## Bracket\n", "| Quarterfinal | Matchup | Line | Each book | Combined | Kalshi | From |",
+             "|---|---|---|---|---:|---|---|"]
+    kg = out.get("kalshi_games", {})
+    for i, r in enumerate(out["qf"].itertuples()):
         fav, dog = (r.team, r.opponent) if r.line >= 0 else (r.opponent, r.team)
-        lines.append(f"| {r.game} | {r.team} vs {r.opponent} | {fav} −{abs(r.line):g} | {r.team} {_pct(r.p)} | {r.source} |")
+        each = ", ".join(f"{b} {_pct(v)}" for b, v in sorted(r.books.items())) or "no moneyline"
+        kq_ = kg.get(i)
+        kal = f"{kq_['yes_bid'] * 100:.0f}–{kq_['yes_ask'] * 100:.0f}¢" if kq_ else "—"
+        lines.append(f"| {r.game} | {r.team} vs {r.opponent} | {fav} −{abs(r.line):g} | {each} | {r.team} {_pct(r.p)} "
+                     f"| {kal} | {r.source} |")
     lines += ["", f"Semifinals: {bracket.semifinal_labels[0]}: {bracket.labels[0]} winner vs {bracket.labels[1]} winner; "
               f"{bracket.semifinal_labels[1]}: {bracket.labels[2]} winner vs {bracket.labels[3]} winner. No reseeding. "
               "Championship: Jan 25, Las Vegas.\n",
@@ -355,9 +405,11 @@ def write_page(out: dict, cmp: pd.DataFrame, quotes: pd.DataFrame, path, bracket
     picks = cmp[cmp.pick] if len(cmp) else cmp
     lines += ["", "## Kalshi contracts that clear the bar\n",
               "The same bar as the game picks: at least +2% EV after Kalshi's fee (0.07 × p × (1 − p)), the model's "
-              "chance beating the cost by 1.5 points, and 50 contracts at the price. Futures compound the model's "
-              "errors across rounds, and Kalshi's futures prices sit within a few points of these odds almost "
-              "everywhere, so treat them as small, not as locks.\n"]
+              "chance beating the cost by 1.5 points, and 50 contracts at the price. Futures also have to clear it "
+              f"with the {out.get('alt', {}).get('method', 'alternative')} de-vig, because that one modeling choice moves "
+              "these odds by as much as the edges themselves (Georgia's title chance: "
+              + (f"{_pct(sim['title']['Georgia'])} vs {_pct(out['alt']['title']['Georgia'])}" if 'alt' in out and 'Georgia' in sim['title'] else "—")
+              + ").\n"]
     if len(picks):
         lines += ["| Market | Contract | Side | Price | Model | Edge | EV |", "|---|---|---|---:|---:|---:|---:|"]
         for r in picks.itertuples():
@@ -365,12 +417,136 @@ def write_page(out: dict, cmp: pd.DataFrame, quotes: pd.DataFrame, path, bracket
                          f"{100 * r.edge:+.1f} pts | {r.ev:+.1%} |")
     else:
         lines.append("None right now.")
-    near = cmp[(~cmp.pick) & (cmp.ev >= 0.0)].sort_values("ev", ascending=False).head(6) if len(cmp) else cmp
+    near = cmp[(~cmp.pick) & (cmp.ev >= 0.0) & (cmp.depth >= 50)].sort_values("ev", ascending=False).head(6) \
+        if len(cmp) else cmp
     if len(near):
-        lines += ["", "Closest misses:", "", "| Market | Contract | Side | Price | Model | Edge | EV |",
-                  "|---|---|---|---:|---:|---:|---:|"]
+        alt = "ev_alt" in near
+        lines += ["", "Closest misses (50+ contracts at the price):", "",
+                  "| Market | Contract | Side | Price | Model | Edge | EV | EV, other de-vig |",
+                  "|---|---|---|---:|---:|---:|---:|---:|"]
         for r in near.itertuples():
             lines.append(f"| {r.market} | {r.contract} | {r.side.upper()} | {r.price * 100:.0f}¢ | {_pct(r.model)} | "
-                         f"{100 * r.edge:+.1f} pts | {r.ev:+.1%} |")
+                         f"{100 * r.edge:+.1f} pts | {r.ev:+.1%} | {f'{r.ev_alt:+.1%}' if alt and pd.notna(r.ev_alt) else '—'} |")
+    fut = out.get("futures")
+    if fut is not None and len(fut):
+        lines += ["", "## Posted futures\n",
+                  "Frozen when posted (`futures.csv`), 1 unit each, graded as the bracket plays out.\n",
+                  "| Posted | Bet | Side | Price | Model | Other de-vig | EV | Result | Units |",
+                  "|---|---|---|---:|---:|---:|---:|---|---:|"]
+        for r in fut.itertuples():
+            res = r.result if isinstance(r.result, str) and r.result else "pending"
+            u = "" if res == "pending" else f"{r.units:+.2f}"
+            lines.append(f"| {pd.Timestamp(r.posted_at).tz_convert('America/New_York'):%b %-d} | {r.bet} | {r.side.upper()} | "
+                         f"{r.price * 100:.0f}¢ | {_pct(r.model)} | {_pct(r.model_alt)} | {r.ev:+.1%} | {res} | {u} |")
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     Path(path).write_text("\n".join(lines) + "\n")
+
+
+# --- posted futures: frozen when posted, graded as the bracket plays out -------------------------------
+
+FUT_COLS = ["season", "market", "contract", "side", "bet", "ticker", "price", "depth", "fee", "cost", "model",
+            "model_alt", "edge", "ev", "ev_alt", "posted_at", "status", "result", "units"]
+_ROUND = {"semis": ("reaches a semifinal", "misses the semifinals"),
+          "final": ("reaches the title game", "misses the title game"),
+          "title": ("wins the title", "does not win the title")}
+
+
+def futures_bet(market: str, contract: str, side: str) -> str:
+    if market == "matchup":
+        return f"{contract} title game" if side == "yes" else f"No {contract} title game"
+    yes, no = _ROUND[market]
+    return f"{contract} {yes if side == 'yes' else no}"
+
+
+def bracket_results(con, season: int, bracket: Bracket) -> dict:
+    """Who is through each round so far: {'semis': set | None, 'final': ..., 'champion': str | None,
+    'out': set}. A round's set is None until every game of it is final."""
+    g = con.execute("""SELECT home_team, away_team, home_points, away_points FROM games
+                       WHERE season = ? AND season_type = 'postseason' AND home_points IS NOT NULL""",
+                    [season]).df()
+
+    def winner(a, b):
+        hit = g[((g.home_team == a) & (g.away_team == b)) | ((g.home_team == b) & (g.away_team == a))]
+        if hit.empty or a is None or b is None:
+            return None
+        r = hit.iloc[-1]
+        return r.home_team if r.home_points > r.away_points else r.away_team
+
+    out: set[str] = set()
+    qf = [winner(a, b) for a, b in bracket.quarterfinals]
+    for (a, b), w in zip(bracket.quarterfinals, qf):
+        if w:
+            out.add(b if w == a else a)
+    sf = [winner(qf[0], qf[1]), winner(qf[2], qf[3])]
+    for (a, b), w in zip([(qf[0], qf[1]), (qf[2], qf[3])], sf):
+        if w:
+            out.add(b if w == a else a)
+    champ = winner(sf[0], sf[1])
+    if champ:
+        out.add(sf[1] if champ == sf[0] else sf[0])
+    return {"qf": qf, "sf": sf, "champion": champ, "out": out}
+
+
+def futures_outcome(market: str, contract: str, res: dict) -> bool | None:
+    """True/False once a contract's YES outcome is decided, else None."""
+    qf, sf, champ, out = res["qf"], res["sf"], res["champion"], res["out"]
+    if market == "semis":
+        return True if contract in qf else (False if contract in out else None)
+    if market == "final":
+        return True if contract in sf else (False if contract in out else None)
+    if market == "title":
+        return True if contract == champ else (False if contract in out else None)
+    a, b = (x.strip() for x in contract.split(" vs "))
+    if a in out or b in out:
+        return False
+    if a in sf and b in sf:
+        return True
+    return None
+
+
+def grade_futures(df: pd.DataFrame, con, season: int, bracket: Bracket) -> pd.DataFrame:
+    if df.empty:
+        return df
+    res = bracket_results(con, season, bracket)
+    out = df.copy()
+    results, units = [], []
+    for r in out.itertuples():
+        yes = futures_outcome(r.market, r.contract, res)
+        if yes is None:
+            results.append(None); units.append(None)
+            continue
+        won = yes == (r.side == "yes")
+        results.append("win" if won else "loss")
+        units.append(round((1 - r.cost) / r.cost, 4) if won else -1.0)
+    out["result"], out["units"] = results, units
+    out["status"] = np.where(out.result.isna(), "posted", "graded")
+    return out
+
+
+def post_futures(cmp: pd.DataFrame, con, season: int, bracket: Bracket, path, now=None) -> pd.DataFrame:
+    """Append the contracts that clear the bar (under both de-vig methods) to `path`. A contract already
+    posted is never re-posted or changed; every row is re-graded."""
+    from pathlib import Path
+
+    path = Path(path)
+    now = pd.Timestamp(now or pd.Timestamp.now(tz="UTC")).tz_convert("UTC")
+    old = (pd.read_csv(path, keep_default_na=False, na_values=[""], float_precision="round_trip")
+           if path.exists() else pd.DataFrame(columns=FUT_COLS))
+    have = set(zip(old.market, old.contract))
+    new = []
+    for r in (cmp[cmp.pick].itertuples() if len(cmp) else []):
+        if (r.market, r.contract) in have:
+            continue
+        fee = 0.07 * r.price * (1 - r.price)
+        new.append({"season": season, "market": r.market, "contract": r.contract, "side": r.side,
+                    "bet": futures_bet(r.market, r.contract, r.side), "ticker": r.ticker, "price": r.price,
+                    "depth": r.depth, "fee": round(fee, 4), "cost": round(r.price + fee, 4), "model": round(r.model, 4),
+                    "model_alt": round(getattr(r, "model_alt", np.nan), 4), "edge": round(r.edge, 4), "ev": round(r.ev, 4),
+                    "ev_alt": round(getattr(r, "ev_alt", np.nan), 4), "posted_at": now.isoformat(), "status": "posted",
+                    "result": None, "units": None})
+    rows = pd.concat([old, pd.DataFrame(new, columns=FUT_COLS)], ignore_index=True) if new else old
+    rows = grade_futures(rows[FUT_COLS], con, season, bracket) if len(rows) else rows
+    if len(rows):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        rows.to_csv(path, index=False)
+    return rows
