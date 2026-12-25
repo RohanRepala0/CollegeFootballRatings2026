@@ -17,6 +17,10 @@ book): graded walk-forward 2022-2026 it is as accurate as the model overall, and
 point underdogs, whose chance the spread-to-win conversion overstates by about 1.5 points
 (`cfbmodel.grading`). The model's margin distribution still prices spread and total rungs.
 
+Margin contracts that pay when the market's underdog does better than expected need DOG_EDGE (3
+points) instead: graded walk-forward, the margin distribution overstates 3-10.5 point underdogs by
+about 1.5 points and the dog-side tails by up to a point.
+
 A pick needs EV >= min_ev per $1 after the fee, an edge of at least MIN_EDGE in probability, and at
 least MIN_DEPTH contracts offered at that price; at most one margin and one total pick per game.
 """
@@ -41,6 +45,7 @@ SERIES = {"KXNCAAFGAME": "winner", "KXNCAAFSPREAD": "spread", "KXNCAAFTOTAL": "t
 FAMILY = {"winner": "margin", "spread": "margin", "total": "total"}
 TAKER, MAKER = 0.07, 0.0175
 MIN_EDGE = 0.015
+DOG_EDGE = 0.03     # underdog-side margin contracts: the distribution runs 1-1.5 points rich there
 MIN_DEPTH = 50
 MAX_DIST = 10.0     # rungs farther than this from the center are not priced (tails not checked)
 
@@ -205,7 +210,10 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
                         "contract": sub, "side": side, "strike": strike, "team": team, "team_is_home": is_home,
                         "ask": ask, "depth": size, "fee": round(fee(ask), 4), "cost": round(cost, 4),
                         "model": round(p, 4), "edge": round(p - cost, 4), "ev": round(p / cost - 1, 4),
-                        "center": round(center, 2), "anchor": anchor})
+                        "center": round(center, 2), "anchor": anchor,
+                        # the bet pays when the market's underdog does better than expected
+                        "dog_side": bool(market != "total" and anchor == "model"
+                                         and ((M if is_home else -M) < 0) == (side == "yes"))})
     return pd.DataFrame(rows)
 
 
@@ -213,7 +221,9 @@ def picks(priced: pd.DataFrame, min_ev: float = 0.02, min_edge: float = MIN_EDGE
           min_depth: float = MIN_DEPTH) -> pd.DataFrame:
     if priced.empty:
         return priced
-    ok = priced[(priced.ev >= min_ev) & (priced.edge >= min_edge) & (priced.depth.fillna(0) >= min_depth)]
+    need = np.where(priced.get("dog_side", pd.Series(False, index=priced.index)).fillna(False).astype(bool),
+                    max(min_edge, DOG_EDGE), min_edge)
+    ok = priced[(priced.ev >= min_ev) & (priced.edge >= need) & (priced.depth.fillna(0) >= min_depth)]
     return (ok.sort_values("ev", ascending=False).groupby(["game_id", "family"]).head(1)
               .sort_values(["kickoff", "game_id"]).reset_index(drop=True))
 

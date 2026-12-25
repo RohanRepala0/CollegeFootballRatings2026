@@ -101,3 +101,12 @@ def test_grading_scores_and_paired_differences():
     assert t.loc["a", "log_loss"] < t.loc["b", "log_loss"]
     m, se = grading.paired_se(df, "a", "b")
     assert m < 0 and se > 0
+
+
+def test_underdog_side_margin_contracts_need_a_bigger_edge():
+    priced = pd.DataFrame([
+        _row(game_id=1, market="spread", family="margin", edge=0.025, ev=0.09, dog_side=True),
+        _row(game_id=2, market="spread", family="margin", edge=0.025, ev=0.09, dog_side=False),
+        _row(game_id=3, market="spread", family="margin", edge=0.035, ev=0.12, dog_side=True),
+    ])
+    assert sorted(k.picks(priced).game_id) == [2, 3]
