@@ -51,7 +51,9 @@ CREATE TABLE IF NOT EXISTS lines (
     spread_price_home  DOUBLE,
     spread_price_away  DOUBLE,
     total              DOUBLE,
-    fetched_at         TIMESTAMPTZ NOT NULL
+    fetched_at         TIMESTAMPTZ NOT NULL,
+    ml_home            DOUBLE,
+    ml_away            DOUBLE
 );
 
 CREATE TABLE IF NOT EXISTS source_projections (
@@ -182,8 +184,16 @@ def connect(path: Path | str | None = None) -> duckdb.DuckDBPyConnection:
     return con
 
 
+MIGRATIONS = [
+    "ALTER TABLE lines ADD COLUMN IF NOT EXISTS ml_home DOUBLE",
+    "ALTER TABLE lines ADD COLUMN IF NOT EXISTS ml_away DOUBLE",
+]
+
+
 def init_db(con: duckdb.DuckDBPyConnection) -> list[str]:
     con.execute(SCHEMA)
+    for stmt in MIGRATIONS:      # columns added after a DB was first created
+        con.execute(stmt)
     return sorted(r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall())
 
 

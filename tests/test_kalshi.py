@@ -1,5 +1,6 @@
 """Kalshi picks: selection, wording, grading and freezing (synthetic quotes)."""
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -69,3 +70,34 @@ def test_post_freezes_rows_and_grades(con, tmp_path, monkeypatch):
     graded = k.grade(pd.read_csv(path), con)
     assert graded.result.tolist() == ["win"]
     assert graded.units.iloc[0] == pytest.approx((1 - 0.5175) / 0.5175)
+
+
+def test_winner_contracts_use_the_books_moneyline(con):
+    from datetime import datetime, timezone
+
+    from cfbmodel import grading
+
+    assert grading.no_vig_home(-270, 220) == pytest.approx(0.7297 / (0.7297 + 0.3125), abs=1e-3)
+    now = datetime(2026, 12, 23, tzinfo=timezone.utc)
+    db.insert_df(con, "lines", pd.DataFrame([
+        {"game_id": 5, "provider": "cfbd:Bovada", "snapshot": "close", "home_spread": -7.0, "total": 50.0,
+         "fetched_at": now, "ml_home": -125.0, "ml_away": 105.0},
+        {"game_id": 5, "provider": "cfbd:DraftKings", "snapshot": "close", "home_spread": -7.5, "total": 50.5,
+         "fetched_at": now, "ml_home": -270.0, "ml_away": 220.0},
+        {"game_id": 6, "provider": "cfbd:Bovada", "snapshot": "close", "home_spread": 3.0, "total": 44.0,
+         "fetched_at": now, "ml_home": 130.0, "ml_away": -150.0}]))
+    ml = k.book_win_probs(con)
+    assert ml.loc[5, "book"] == "DraftKings" and ml.loc[5, "p_ml"] == pytest.approx(grading.no_vig_home(-270, 220))
+    assert ml.loc[6, "book"] == "median" and ml.loc[6, "p_ml"] < 0.5
+
+
+def test_grading_scores_and_paired_differences():
+    from cfbmodel import grading
+
+    df = pd.DataFrame({"y": [1.0, 0.0, 1.0, 1.0], "season": [2025] * 4, "a": [0.8, 0.3, 0.6, 0.7],
+                       "b": [0.5, 0.5, 0.5, 0.5]})
+    t = grading.scores(df, ["a", "b"]).set_index("forecast")
+    assert t.loc["b", "log_loss"] == pytest.approx(np.log(2))
+    assert t.loc["a", "log_loss"] < t.loc["b", "log_loss"]
+    m, se = grading.paired_se(df, "a", "b")
+    assert m < 0 and se > 0

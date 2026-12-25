@@ -392,6 +392,13 @@ def _kalshi_md(k: pd.DataFrame | None) -> list[str]:
         parts.append(f"| {_et(r.kickoff)} | {r.game} | **{r.bet}** | {r.side.upper()} on '{r.contract}' | "
                      f"{r.ask * 100:.0f}¢ | {r.model:.1%} | {r.ev:+.1%} | {_et(r.posted_at)} | {res} |")
     parts.append(f"\n**Kalshi picks:** {_record_line(k)}\n")
+    old_ml = k[(k.market == "winner") & (k.get("anchor", pd.Series("model", index=k.index)).fillna("model") == "model")]
+    if len(old_ml):
+        parts.append(f"Re-check (Dec 25): the {len(old_ml)} moneyline picks above were priced off the spread through "
+                     "the model's margin distribution. Graded walk-forward 2022–2026, that conversion overstates "
+                     "3–10.5 point underdogs by about 1.5 points, and against DraftKings' de-vigged moneyline none of "
+                     "these clears the bar. Winner contracts are now priced off the books' moneyline. These stay in the "
+                     "record as posted.\n")
     return parts
 
 

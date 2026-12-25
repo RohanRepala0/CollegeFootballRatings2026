@@ -1,6 +1,6 @@
 # 2026 · Postseason ratings
 
-Lines as of Tue Dec 22, 7:13 PM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
+Lines as of Thu Dec 24, 10:26 PM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
 
 | Kickoff | Game | Line | Model | Win % | SP+ | BCF | Early O/U | Now | Model total | Final |
 |---|---|---|---|---:|---|---|---:|---:|---:|---|
@@ -16,13 +16,13 @@ Lines as of Tue Dec 22, 7:13 PM ET. Model = SP+ and BCF Toys FEI blended with th
 | Mon Dec 21, 11:00 AM ET | App State vs Middle Tennessee | App State −7 | App State by 6.8 | 68% App State | App State by 4.6 | Middle Tennessee by 1.3 | 52.5 | 49.5 | 52.5 | 45–10 |
 | Mon Dec 21, 2:30 PM ET | Western Michigan vs Texas State | Texas State −16.5 | Texas State by 15.8 | 84% Texas State | Texas State by 4.9 | Texas State by 11.3 | 55.5 | 59.5 | 56.0 | 17–65 |
 | Tue Dec 22, 1:30 PM ET | Delaware vs Miami (OH) | Delaware −4 | Delaware by 3.7 | 61% Delaware | Miami (OH) by 5.9 | Delaware by 0.7 | 55.5 | 58.5 | 55.5 | 9–28 |
-| Tue Dec 22, 5:00 PM ET | Toledo vs Georgia Southern | Georgia Southern −14 | Georgia Southern by 13.5 | 80% Georgia Southern | Georgia Southern by 5.0 | Georgia Southern by 12.5 | 51.5 | 51.0 | 51.2 |  |
-| Tue Dec 22, 8:30 PM ET | Arizona State vs Washington | Washington −9.5 | Washington by 9.2 | 74% Washington | Washington by 10.4 | Washington by 7.0 | 49.5 | 47.5 | 49.3 |  |
-| Wed Dec 23, 2:00 PM ET | Louisiana vs Jacksonville State | Louisiana −3 | Louisiana by 2.9 | 57% Louisiana | Louisiana by 0.6 | Louisiana by 0.4 | 51.5 | 49.2 | 52.0 |  |
-| Wed Dec 23, 5:30 PM ET | UTSA vs Air Force | Air Force −10 | Air Force by 9.6 | 74% Air Force | Air Force by 0.3 | Air Force by 1.2 | 53.5 | 54.5 | 54.0 |  |
-| Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | Oregon State −1.5 | Oregon State by 1.8 | 52% Oregon State | Oregon State by 14.5 | Oregon State by 10.8 | 65.5 | 64.5 | 64.3 |  |
-| Wed Dec 23, 9:00 PM ET | Liberty vs New Mexico | Liberty −3.5 | Liberty by 3.5 | 61% Liberty | Liberty by 4.1 | Liberty by 2.4 | 42.5 | 43.8 | 43.5 |  |
-| Thu Dec 24, 2:30 PM ET | Wyoming vs Tulane | Wyoming −1.5 | Wyoming by 1.6 | 52% Wyoming | Wyoming by 5.0 | Wyoming by 0.9 | 45.5 | 46.5 | 45.6 |  |
+| Tue Dec 22, 5:00 PM ET | Toledo vs Georgia Southern | Georgia Southern −14 | Georgia Southern by 13.5 | 80% Georgia Southern | Georgia Southern by 5.0 | Georgia Southern by 12.5 | 51.5 | 51.0 | 51.2 | 13–21 |
+| Tue Dec 22, 8:30 PM ET | Arizona State vs Washington | Washington −9.5 | Washington by 9.2 | 74% Washington | Washington by 10.4 | Washington by 7.0 | 49.5 | 47.5 | 49.3 | 23–41 |
+| Wed Dec 23, 2:00 PM ET | Louisiana vs Jacksonville State | Louisiana −3 | Louisiana by 2.9 | 57% Louisiana | Louisiana by 0.6 | Louisiana by 0.4 | 51.5 | 49.2 | 52.0 | 31–25 |
+| Wed Dec 23, 5:30 PM ET | UTSA vs Air Force | Air Force −10 | Air Force by 9.6 | 74% Air Force | Air Force by 0.3 | Air Force by 1.2 | 53.5 | 54.5 | 54.0 | 7–31 |
+| Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | Oregon State −1.5 | Oregon State by 1.8 | 52% Oregon State | Oregon State by 14.5 | Oregon State by 10.8 | 65.5 | 64.5 | 64.3 | 50–35 |
+| Wed Dec 23, 9:00 PM ET | Liberty vs New Mexico | Liberty −3.5 | Liberty by 3.5 | 61% Liberty | Liberty by 4.1 | Liberty by 2.4 | 42.5 | 43.8 | 43.5 | 20–34 |
+| Thu Dec 24, 2:30 PM ET | Wyoming vs Tulane | Wyoming −1.5 | Wyoming by 1.6 | 52% Wyoming | Wyoming by 5.0 | Wyoming by 0.9 | 45.5 | 46.5 | 45.6 | 34–26 |
 | Thu Dec 24, 7:00 PM ET | San Diego State vs UNLV | UNLV −2.5 | UNLV by 2.6 | 54% UNLV | UNLV by 6.1 | UNLV by 0.7 | 51.5 | 50.8 | 51.2 |  |
 | Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | Northwestern −2.5 | Northwestern by 2.6 | 54% Northwestern | Northwestern by 1.7 | Northwestern by 9.1 | 42.5 | 42.8 | 44.1 |  |
 | Sat Dec 26, 2:00 PM ET | James Madison vs Pittsburgh | James Madison −4.5 | James Madison by 4.9 | 63% James Madison | James Madison by 10.5 | James Madison by 1.4 | 51.5 | 51.5 | 51.2 |  |

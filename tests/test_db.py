@@ -14,7 +14,7 @@ def test_lines_reject_unknown_snapshot(con):
     import pytest
 
     with pytest.raises(duckdb.ConstraintException):
-        con.execute("INSERT INTO lines VALUES (1, 'x', 'midweek', -3, NULL, NULL, NULL, now())")
+        con.execute("INSERT INTO lines (game_id, provider, snapshot, home_spread, spread_price_home, spread_price_away, total, fetched_at) VALUES (1, 'x', 'midweek', -3, NULL, NULL, NULL, now())")
 
 
 def test_exclusions_logged(con):

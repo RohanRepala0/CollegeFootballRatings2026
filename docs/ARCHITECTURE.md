@@ -130,7 +130,7 @@ sequenceDiagram
 |---|---|---|---|
 | `games` | `backfill-cfbd` | everything game-scoped | one game, with its final score once played |
 | `teams` | `backfill-cfbd` | `teams.py` | one CFBD team and its alternate names |
-| `lines` | `backfill-cfbd`, `ingest-sp`, `ingest-bcf`, `line set` | `market.py`, `totals.py`, `weekly.py` | one provider's spread and total at one snapshot (open, early, close, bet) |
+| `lines` | `backfill-cfbd`, `ingest-sp`, `ingest-bcf`, `line set` | `market.py`, `totals.py`, `weekly.py` | one provider's spread, total and moneylines at one snapshot (open, early, close, bet) |
 | `source_projections` | `ingest-sp`, `ingest-bcf` | `blend.py` | one source's projected margin and total for one game, with `published_at` |
 | `source_ratings` | `backfill-cfbd`, `ingest-sp` | nothing yet; only `status` counts it | one team's rating from one source in one week |
 | `raw_snapshots` | `fetch.py` | `fetch.py` cache | one downloaded file and where it is on disk |

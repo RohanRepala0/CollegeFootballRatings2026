@@ -32,6 +32,8 @@ class LineRow:
     spread_price_home: float | None = None
     spread_price_away: float | None = None
     total: float | None = None
+    ml_home: float | None = None    # American moneylines
+    ml_away: float | None = None
 
 
 @dataclass

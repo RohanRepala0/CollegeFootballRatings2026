@@ -90,6 +90,7 @@ def set_line(con: duckdb.DuckDBPyConnection, game_id: int, provider: str, snapsh
              price_home: float | None = None, price_away: float | None = None, total: float | None = None) -> None:
     """Manual entry (plan section 2.5 fallback): `cfb line set`."""
     con.execute(
-        "INSERT INTO lines VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        """INSERT INTO lines (game_id, provider, snapshot, home_spread, spread_price_home, spread_price_away, total,
+                              fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
         [game_id, provider.lower(), snapshot, home_spread, price_home, price_away, total, utcnow()],
     )

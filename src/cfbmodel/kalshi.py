@@ -12,6 +12,11 @@ differs from the sportsbook consensus as read through the model's distributions,
 checked out of sample to about one probability point. Cost = ask + Kalshi's taker fee,
 0.07 * p * (1 - p) per contract (series fee_type quadratic_with_maker_fees).
 
+Winner contracts are priced off the books' de-vigged moneyline instead (DraftKings, else the median
+book): graded walk-forward 2022-2026 it is as accurate as the model overall, and closer for 3-10.5
+point underdogs, whose chance the spread-to-win conversion overstates by about 1.5 points
+(`cfbmodel.grading`). The model's margin distribution still prices spread and total rungs.
+
 A pick needs EV >= min_ev per $1 after the fee, an edge of at least MIN_EDGE in probability, and at
 least MIN_DEPTH contracts offered at that price; at most one margin and one total pick per game.
 """
@@ -84,6 +89,27 @@ def _resolver(con):
     return team_id
 
 
+def book_win_probs(con: duckdb.DuckDBPyConnection, prefer: str = "cfbd:DraftKings") -> pd.DataFrame:
+    """Home-win price from the closing moneylines with the margin removed: DraftKings when it has one
+    (CFBD's other books can lag on upcoming games), else the median across books."""
+    from .grading import no_vig_home
+
+    lines = con.execute("""SELECT game_id, provider, ml_home, ml_away FROM lines
+                           WHERE snapshot = 'close' AND provider LIKE 'cfbd:%' AND ml_home IS NOT NULL
+                           AND ml_away IS NOT NULL
+                           QUALIFY row_number() OVER (PARTITION BY game_id, provider ORDER BY fetched_at DESC) = 1
+                        """).df()
+    lines = lines[(lines.ml_home.abs() >= 100) & (lines.ml_away.abs() >= 100)]
+    if lines.empty:
+        return pd.DataFrame(columns=["p_ml", "book"])
+    lines["p"] = [no_vig_home(h, a) for h, a in zip(lines.ml_home, lines.ml_away)]
+    out = {}
+    for gid, d in lines.groupby("game_id"):
+        pref = d[d.provider == prefer]
+        out[int(gid)] = ((float(pref.p.iloc[0]), prefer[5:]) if len(pref) else (float(d.p.median()), "median"))
+    return pd.DataFrame.from_dict(out, orient="index", columns=["p_ml", "book"])
+
+
 def contract_outcome(market: str, strike: float, team_is_home: bool | None, side: str,
                      home_points: int, away_points: int) -> str:
     if market == "total":
@@ -121,6 +147,7 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
                            WHERE season = ? AND season_type = 'postseason' AND home_division = 'fbs'
                            AND away_division = 'fbs'""", [season]).df().set_index("game_id")
     team_id = _resolver(con)
+    ml = book_win_probs(con)
     events = events or {s: fetch_events(s) for s in SERIES}
     rows = []
     for series, evs in events.items():
@@ -140,7 +167,7 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
             tpmf = tdist.pmf(T) if T is not None else None
             for mk in e.get("markets", []):
                 sub = mk.get("yes_sub_title") or ""
-                strike, team, is_home = None, None, None
+                strike, team, is_home, anchor = None, None, None, "model"
                 if market == "total":
                     strike = _f(mk.get("floor_strike"))
                     if tpmf is None or strike is None or abs(strike - T) > MAX_DIST:
@@ -156,6 +183,13 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
                     if strike is None or abs(strike - (M if is_home else -M)) > MAX_DIST:
                         continue
                     p_yes, center = float(pmf[(SUPPORT if is_home else -SUPPORT) > strike].sum()), M
+                    anchor = "model"
+                    if market == "winner" and gid in ml.index:
+                        # winner contracts are priced off the books' de-vigged moneyline: graded walk-forward,
+                        # it is as accurate as the model overall and better calibrated for 3-10.5 point
+                        # underdogs, where the spread-to-win conversion runs about 1.5 points rich
+                        p_home = float(ml.loc[gid, "p_ml"])
+                        p_yes, anchor = (p_home if is_home else 1 - p_home), f"moneyline ({ml.loc[gid, 'book']})"
                 # buying NO costs 1 - YES bid, with the YES bid's size behind it
                 quotes = (("yes", _f(mk.get("yes_ask_dollars")), _f(mk.get("yes_ask_size_fp")), p_yes),
                           ("no", _f(mk.get("no_ask_dollars")), _f(mk.get("yes_bid_size_fp")), 1 - p_yes))
@@ -171,7 +205,7 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
                         "contract": sub, "side": side, "strike": strike, "team": team, "team_is_home": is_home,
                         "ask": ask, "depth": size, "fee": round(fee(ask), 4), "cost": round(cost, 4),
                         "model": round(p, 4), "edge": round(p - cost, 4), "ev": round(p / cost - 1, 4),
-                        "center": round(center, 2)})
+                        "center": round(center, 2), "anchor": anchor})
     return pd.DataFrame(rows)
 
 
@@ -196,13 +230,15 @@ def bet_text(r) -> str:
 
 COLS = ["season", "game_id", "kickoff", "game", "home_team", "away_team", "market", "ticker", "contract", "side",
         "strike", "team_is_home", "bet", "ask", "depth", "fee", "cost", "model", "edge", "ev", "center", "posted_at",
-        "status", "final", "result", "units"]
+        "status", "final", "result", "units", "anchor"]
 
 
 def grade(df: pd.DataFrame, con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """1 unit risked per contract pick: a win pays (1 - cost) / cost units, a loss costs 1."""
     if df.empty:
         return df
+    if "anchor" not in df:
+        df = df.assign(anchor="model")      # rows posted before winner contracts were priced off the moneyline
     scores = con.execute(f"""SELECT game_id, home_points, away_points FROM games
                              WHERE game_id IN ({','.join(str(int(g)) for g in df.game_id)})""").df().set_index("game_id")
     out = df.copy()
@@ -231,6 +267,8 @@ def post(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, path,
     now = pd.Timestamp(now or pd.Timestamp.now(tz="UTC")).tz_convert("UTC")
     old = (pd.read_csv(path, keep_default_na=False, na_values=[""], float_precision="round_trip")
            if path.exists() else pd.DataFrame(columns=COLS))
+    if len(old) and "anchor" not in old:
+        old["anchor"] = "model"          # rows posted before winner contracts were priced off the moneyline
     new = picks(price_open_contracts(con, cfg, season, events=events, now=now), cfg.min_ev)
     if len(new) and len(old):
         seen = set(zip(old.game_id.astype(int), old.market.map(FAMILY)))

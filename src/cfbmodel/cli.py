@@ -259,6 +259,19 @@ def kalshi(season: int = typer.Option(...)):
     typer.echo(f"wrote {publish_season_index(con, season, cfg=cfg)}")
 
 
+@app.command()
+def grade():
+    """Win chances graded like a forecast: walk-forward log loss and Brier next to baselines and the
+    de-vigged closing moneyline (reports/grading_<date>.md)."""
+    from . import grading
+
+    con, cfg = _con(), BacktestConfig.from_settings()
+    cfg.seasons = sorted(set(cfg.seasons) | {config.settings()["backtest"]["holdout_season"]})
+    df = grading.win_prob_frame(con, cfg)
+    typer.echo(grading.scores(df).round(4).to_string(index=False))
+    typer.echo(f"wrote {grading.write_report(df)}")
+
+
 @app.command("backtest-totals")
 def backtest_totals(distribution: str = typer.Option("best", help="normal | normal_linear_sigma | normal_shift | "
                                                      "frequency_weighted | best (by model.distribution_metric)")):

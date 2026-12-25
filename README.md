@@ -111,6 +111,8 @@ cfb line set GAME_ID --book fanduel --spread -6.5 --price-home -110 --price-away
 cfb week --season 2026 --week 8           # shops FanDuel, DraftKings, Fanatics (config/settings.yaml)
 cfb log-bet GAME_ID --side home --line -6.5 --price -110 --stake 1 --book fanduel
 cfb settle
+cfb grade                                 # win chances vs baselines and the de-vigged closing moneyline
+cfb kalshi --season 2026                  # post Kalshi picks for upcoming bowls and the playoff
 cfb status                                # row counts, CFBD calls this month
 cfb ingest-csc --fresh                    # CSC NIL Go + revenue-share percentiles (see below)
 ```
