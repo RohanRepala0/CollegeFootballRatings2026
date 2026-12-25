@@ -117,6 +117,8 @@ cfb bracket --season 2026                 # playoff fair odds vs Kalshi futures:
 cfb venues --season 2026                  # shop each winner price across Kalshi and Polymarket US: venues.md, polymarket.csv
 cfb gaps                                  # books vs Polymarket US at kickoff, by size of gap (reports/gaps_<date>.md)
 cfb check --season 2026                   # count, twins, blanks: data checks before the model (exit 1 on an error)
+cfb gameday --season 2026                 # price Kalshi + Polymarket US once, post both, grade, save quotes
+cfb load-quotes                           # put the tracked quote files (data/quotes/) back in the database
 cfb status                                # row counts, CFBD calls this month
 cfb ingest-csc --fresh                    # CSC NIL Go + revenue-share percentiles (see below)
 ```
@@ -138,6 +140,20 @@ git add 2026 && git commit -m "2026 week 8 picks" && git push   # the commit tim
 # after the games
 uv run cfb backfill-cfbd --season 2026 --fresh && uv run cfb publish --season 2026 --week 8   # adds results
 ```
+
+## Bowl season routine
+
+`scripts/gameday.sh` runs at 8:41 AM and 3:41 PM ET on game days (and the day or two before each
+round) through the title game:
+
+1. It refreshes scores, lines and projections.
+2. It stops if `cfb check` finds an error.
+3. It prices Kalshi and Polymarket US, posts any new frozen pick to `2026/postseason/kalshi.csv` or
+   `polymarket.csv`, and grades what finished.
+4. It saves every quote to `data/quotes/2026/`, so the time from posting to kickoff can be studied later.
+
+Each run is committed and pushed, and the commit time is the posting record. The database is not in
+git; a machine without it rebuilds it first with `scripts/rebuild_db.sh` (about 30 CFBD calls).
 
 ## Conventions
 

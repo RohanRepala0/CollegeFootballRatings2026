@@ -35,10 +35,16 @@ def fee(price: float, theta: float = APP_THETA) -> float:
 
 
 def _get(client: httpx.Client, path: str, params: dict | None = None, tries: int = 6) -> dict:
+    """GET with backoff: the 20 requests/second limit is per IP, and on a shared network other callers
+    spend it too. Waits as long as Retry-After asks when it is sent, else 1, 2, 4, ... seconds."""
     for i in range(tries):
         r = client.get(f"{GATEWAY}{path}", params=params)
         if r.status_code in (429, 500, 502, 503, 504) and i < tries - 1:
-            time.sleep(2 ** i)
+            try:
+                wait = float(r.headers.get("retry-after", ""))
+            except ValueError:
+                wait = 2.0 ** i
+            time.sleep(min(max(wait, 1.0), 30.0))
             continue
         return r.raise_for_status().json()
     return {}
@@ -184,8 +190,14 @@ def price_open(con: duckdb.DuckDBPyConnection, season: int, now=None, events: li
             continue
         q = (books or {}).get(r.slug)
         if q is None:
-            time.sleep(0.25)       # well under the 20 requests/second public limit
-            q = top_of_book(r.slug, client)
+            time.sleep(0.5)        # well under the 20 requests/second public limit
+            try:
+                q = top_of_book(r.slug, client)
+            except httpx.HTTPError:
+                # the book could not be read: the listing's best prices, size unknown, so the quote is
+                # kept and shown but never posted (a pick needs MIN_DEPTH contracts at the price)
+                q = {"yes_ask": r.yes_ask, "yes_depth": None, "no_depth": None,
+                     "no_ask": None if pd.isna(r.yes_bid) else round(1 - r.yes_bid, 4)}
         p_home = float(book.loc[r.game_id, "p_ml"])
         p_yes = p_home if r.yes_is_home else 1 - p_home
         for side, ask, depth, p in (("yes", q["yes_ask"], q["yes_depth"], p_yes),
@@ -233,16 +245,27 @@ def post(con: duckdb.DuckDBPyConnection, cfg, season: int, path, now=None, price
     return rows
 
 
+QUOTE_COLS = ["captured_at", "venue", "market_id", "game_id", "market", "contract", "side", "ask", "depth", "fee",
+              "fair", "fair_source"]
+
+
+def quote_rows(priced: pd.DataFrame, venue: str, now=None) -> pd.DataFrame:
+    """`venue_quotes` rows for one venue's priced frame."""
+    if priced is None or priced.empty:
+        return pd.DataFrame(columns=QUOTE_COLS)
+    now = pd.Timestamp(now or pd.Timestamp.now(tz="UTC")).tz_convert("UTC")
+    return pd.DataFrame({"captured_at": now, "venue": venue, "market_id": priced.ticker.astype(str),
+                         "game_id": priced.game_id.astype("Int64"), "market": priced.market,
+                         "contract": priced.contract.astype(str), "side": priced.side, "ask": priced.ask,
+                         "depth": priced.depth, "fee": priced.fee, "fair": priced.model,
+                         "fair_source": priced.anchor.astype(str)})
+
+
 def save_quotes(con: duckdb.DuckDBPyConnection, priced: pd.DataFrame, venue: str, now=None) -> int:
     """Keep every priced quote (`venue_quotes`): our own history of what could have been bought, when."""
-    if priced is None or priced.empty:
+    q = quote_rows(priced, venue, now)
+    if q.empty:
         return 0
-    now = pd.Timestamp(now or pd.Timestamp.now(tz="UTC")).tz_convert("UTC")
-    q = pd.DataFrame({"captured_at": now, "venue": venue, "market_id": priced.ticker.astype(str),
-                      "game_id": priced.game_id.astype("Int64"), "market": priced.market,
-                      "contract": priced.contract.astype(str), "side": priced.side, "ask": priced.ask,
-                      "depth": priced.depth, "fee": priced.fee, "fair": priced.model,
-                      "fair_source": priced.anchor.astype(str)})
     con.register("_q", q)
     con.execute("INSERT INTO venue_quotes SELECT * FROM _q")
     con.unregister("_q")

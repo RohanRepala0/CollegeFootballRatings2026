@@ -21,6 +21,7 @@ spreads at the book's price, totals at -110.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -336,10 +337,26 @@ def cfp_round(note: str) -> str | None:
 
 
 def _bowl(note: str) -> str:
-    """'College Football Playoff Quarterfinal at the Vrbo Fiesta Bowl' -> 'Vrbo Fiesta Bowl'."""
+    """'College Football Playoff Quarterfinal at the Vrbo Fiesta Bowl' -> 'Vrbo Fiesta Bowl';
+    '... at the Rose Bowl Game Pres. by Prudential' -> 'Rose Bowl'."""
     if " at the " in (note or ""):
-        return note.split(" at the ", 1)[1].replace(" Presented by Prudential", "")
+        return re.sub(r"(\s+Game)?\s+(Presented|Pres\.) by .*$", "", note.split(" at the ", 1)[1])
     return note or ""
+
+
+def _bowl_history_frozen(con, cp: BacktestConfig, season: int, root: Path | None = None) -> list[str]:
+    """The past-bowls table, computed once and kept in reports/bowl_history_<season>.md: it covers
+    seasons that are over, so re-running it only costs minutes, and a database rebuilt from the sources
+    (whose old lines can be revised) must not quietly change published numbers. Delete the file to
+    recompute it."""
+    path = (root or config.ROOT) / "reports" / f"bowl_history_{season}.md"
+    if path.exists():
+        return path.read_text().split("\n")
+    rows = _bowl_history(con, cp, season)
+    if rows:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(rows))
+    return rows
 
 
 def _bowl_history(con, cp: BacktestConfig, season: int) -> list[str]:
@@ -553,7 +570,8 @@ def publish_postseason(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, seas
         if len(poly):
             grade(poly, con).reindex(columns=COLS).to_csv(p_path, index=False)
     (out / "README.md").write_text(_postseason_readme(bets, rt, season, notes,
-                                                      _bowl_history(con, cp, season) if history else [], kalshi))
+                                                      _bowl_history_frozen(con, cp, season, root) if history else [],
+                                                      kalshi))
     return out
 
 

@@ -287,6 +287,36 @@ def venues(season: int = typer.Option(...)):
 
 
 @app.command()
+def gameday(season: int = typer.Option(...)):
+    """Price Kalshi and Polymarket US once, save every quote (DB and data/quotes/), post frozen picks to
+    kalshi.csv and polymarket.csv, write venues.md, grade what finished. Run by scripts/gameday.sh after
+    the refresh and `cfb check`; exits 1 if a venue could not be priced."""
+    from . import gameday as gd
+
+    out = gd.run(_con(), season)
+    typer.echo(f"{out['now']:%Y-%m-%d %H:%M} UTC · quotes saved: {out['quotes'] or 'none'}"
+               + (f" → {out['quote_file'].relative_to(config.ROOT)}" if out["quote_file"] else ""))
+    for venue, rows in out["new"].items():
+        cols = [c for c in ("game", "bet", "ask", "cost", "model", "ev", "depth") if c in rows]
+        typer.echo(f"new {venue} picks:\n{rows[cols].to_string(index=False)}" if len(rows)
+                   else f"no new {venue} pick clears the bar")
+    g = out["graded"]
+    typer.echo(f"graded this run:\n{g.to_string(index=False)}" if len(g) else "nothing newly graded")
+    for e in out["errors"]:
+        typer.echo(f"ERROR {e}")
+    if out["errors"]:
+        raise typer.Exit(1)
+
+
+@app.command("load-quotes")
+def load_quotes():
+    """Load the tracked quote files (data/quotes/) into venue_quotes; captures already there are skipped."""
+    from . import gameday as gd
+
+    typer.echo(f"loaded {gd.load_quotes(_con())} quotes")
+
+
+@app.command()
 def gaps(season: int = typer.Option(2026)):
     """Books vs Polymarket US at kickoff on every settled game: who was right, by size of gap
     (reports/gaps_<date>.md; pre-registered in cfbmodel.gaps)."""
