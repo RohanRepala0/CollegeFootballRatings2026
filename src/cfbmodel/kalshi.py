@@ -94,25 +94,12 @@ def _resolver(con):
     return team_id
 
 
-def book_win_probs(con: duckdb.DuckDBPyConnection, prefer: str = "cfbd:DraftKings") -> pd.DataFrame:
-    """Home-win price from the closing moneylines with the margin removed: DraftKings when it has one
-    (CFBD's other books can lag on upcoming games), else the median across books."""
-    from .grading import no_vig_home
+def book_win_probs(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Home-win price from every book's closing moneyline with the margin removed, combined
+    (`odds.consensus`: chosen on 2022-2025 and confirmed on 2026 over any single book)."""
+    from .odds import consensus
 
-    lines = con.execute("""SELECT game_id, provider, ml_home, ml_away FROM lines
-                           WHERE snapshot = 'close' AND provider LIKE 'cfbd:%' AND ml_home IS NOT NULL
-                           AND ml_away IS NOT NULL
-                           QUALIFY row_number() OVER (PARTITION BY game_id, provider ORDER BY fetched_at DESC) = 1
-                        """).df()
-    lines = lines[(lines.ml_home.abs() >= 100) & (lines.ml_away.abs() >= 100)]
-    if lines.empty:
-        return pd.DataFrame(columns=["p_ml", "book"])
-    lines["p"] = [no_vig_home(h, a) for h, a in zip(lines.ml_home, lines.ml_away)]
-    out = {}
-    for gid, d in lines.groupby("game_id"):
-        pref = d[d.provider == prefer]
-        out[int(gid)] = ((float(pref.p.iloc[0]), prefer[5:]) if len(pref) else (float(d.p.median()), "median"))
-    return pd.DataFrame.from_dict(out, orient="index", columns=["p_ml", "book"])
+    return consensus(con)
 
 
 def contract_outcome(market: str, strike: float, team_is_home: bool | None, side: str,

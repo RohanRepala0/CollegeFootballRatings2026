@@ -33,28 +33,22 @@ EPS = 1e-3
 FORECASTS = ["p_model", "p_spread", "p_sources", "p_ml", "home_rate", "coin"]
 
 
-def implied(american: float) -> float:
-    return 100 / (american + 100) if american > 0 else -american / (-american + 100)
+from .odds import implied  # noqa: E402,F401  (kept here for older callers)
 
 
 def no_vig_home(ml_home: float, ml_away: float) -> float:
-    h, a = implied(ml_home), implied(ml_away)
-    return h / (h + a)
+    """Home-win chance from one book's moneyline with the margin removed (production method)."""
+    from .odds import devig
+
+    return devig(ml_home, ml_away)
 
 
 def market_win_probs(con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
-    """Median de-vigged home-win price across books with both closing moneylines."""
-    lines = con.execute("""SELECT game_id, provider, ml_home, ml_away FROM lines
-                           WHERE snapshot = 'close' AND provider LIKE 'cfbd:%' AND ml_home IS NOT NULL
-                           AND ml_away IS NOT NULL
-                           QUALIFY row_number() OVER (PARTITION BY game_id, provider ORDER BY fetched_at DESC) = 1
-                        """).df()
-    if lines.empty:
-        return pd.DataFrame(columns=["game_id", "p_ml", "n_books"])
-    ok = (lines.ml_home.abs() >= 100) & (lines.ml_away.abs() >= 100)
-    lines = lines[ok]
-    lines["p"] = [no_vig_home(h, a) for h, a in zip(lines.ml_home, lines.ml_away)]
-    return lines.groupby("game_id").agg(p_ml=("p", "median"), n_books=("p", "size")).reset_index()
+    """The books' combined de-vigged home-win price per game (`odds.consensus`)."""
+    from .odds import consensus
+
+    c = consensus(con)
+    return c.reset_index(names="game_id")[["game_id", "p_ml", "n_books"]]
 
 
 def _home_win(pmf_rows: np.ndarray) -> np.ndarray:

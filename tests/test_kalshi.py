@@ -77,18 +77,27 @@ def test_winner_contracts_use_the_books_moneyline(con):
 
     from cfbmodel import grading
 
-    assert grading.no_vig_home(-270, 220) == pytest.approx(0.7297 / (0.7297 + 0.3125), abs=1e-3)
+    # additive de-vig: the margin comes off both sides equally
+    h, a = 270 / 370, 100 / 320
+    assert grading.no_vig_home(-270, 220) == pytest.approx(h - (h + a - 1) / 2)
     now = datetime(2026, 12, 23, tzinfo=timezone.utc)
     db.insert_df(con, "lines", pd.DataFrame([
         {"game_id": 5, "provider": "cfbd:Bovada", "snapshot": "close", "home_spread": -7.0, "total": 50.0,
+         "fetched_at": now, "ml_home": -240.0, "ml_away": 195.0},
+        # a stale moneyline next to a moved spread (a 7-point favorite at -125) is dropped
+        {"game_id": 5, "provider": "cfbd:ESPN Bet", "snapshot": "close", "home_spread": -7.0, "total": 50.0,
          "fetched_at": now, "ml_home": -125.0, "ml_away": 105.0},
         {"game_id": 5, "provider": "cfbd:DraftKings", "snapshot": "close", "home_spread": -7.5, "total": 50.5,
          "fetched_at": now, "ml_home": -270.0, "ml_away": 220.0},
         {"game_id": 6, "provider": "cfbd:Bovada", "snapshot": "close", "home_spread": 3.0, "total": 44.0,
          "fetched_at": now, "ml_home": 130.0, "ml_away": -150.0}]))
     ml = k.book_win_probs(con)
-    assert ml.loc[5, "book"] == "DraftKings" and ml.loc[5, "p_ml"] == pytest.approx(grading.no_vig_home(-270, 220))
-    assert ml.loc[6, "book"] == "median" and ml.loc[6, "p_ml"] < 0.5
+    # every book counts: game 5 sits between Bovada's and DraftKings' prices, in log-odds
+    p_b, p_d = grading.no_vig_home(-240, 195), grading.no_vig_home(-270, 220)
+    z = (np.log(p_b / (1 - p_b)) + np.log(p_d / (1 - p_d))) / 2
+    assert ml.loc[5, "book"] == "consensus of 2 books" and ml.loc[5, "n_books"] == 2
+    assert ml.loc[5, "p_ml"] == pytest.approx(1 / (1 + np.exp(-z)))
+    assert ml.loc[6, "book"] == "Bovada" and ml.loc[6, "p_ml"] < 0.5
 
 
 def test_grading_scores_and_paired_differences():
