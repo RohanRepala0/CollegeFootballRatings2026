@@ -2,7 +2,8 @@
 
 Tables beyond the plan: `teams` (CFBD team list), `source_ratings` (team-level
 ratings such as the SP+ side table), `exclusions` (every game dropped from a
-backtest, with a reason) and `api_calls` (running CFBD call count).
+backtest, with a reason), `api_calls` (running CFBD call count) and
+`venue_quotes` (every Kalshi and Polymarket US quote we priced).
 """
 
 from __future__ import annotations
@@ -162,6 +163,23 @@ CREATE TABLE IF NOT EXISTS csc_percentiles (
     as_of           DATE,
     window_label    VARCHAR,
     source_ref      VARCHAR NOT NULL
+);
+
+-- Every prediction-market quote we priced, kept so we build our own price history (neither venue's
+-- public history goes back past its own listing, and bid/ask sizes are not kept at all).
+CREATE TABLE IF NOT EXISTS venue_quotes (
+    captured_at  TIMESTAMPTZ NOT NULL,
+    venue        VARCHAR NOT NULL,
+    market_id    VARCHAR NOT NULL,
+    game_id      BIGINT,
+    market       VARCHAR,
+    contract     VARCHAR,
+    side         VARCHAR NOT NULL,
+    ask          DOUBLE,
+    depth        DOUBLE,
+    fee          DOUBLE,
+    fair         DOUBLE,
+    fair_source  VARCHAR
 );
 
 CREATE OR REPLACE VIEW csc_latest AS

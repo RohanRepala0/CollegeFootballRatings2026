@@ -28,6 +28,7 @@ least MIN_DEPTH contracts offered at that price; at most one margin and one tota
 from __future__ import annotations
 
 import re
+import time
 from copy import copy
 
 import duckdb
@@ -55,6 +56,19 @@ def fee(price: float, rate: float = TAKER) -> float:
     return rate * price * (1 - price)
 
 
+def get_json(client: httpx.Client, url: str, params: dict | None = None, tries: int = 8) -> dict:
+    """GET with backoff on 429: Kalshi meters reads in points per window (a nested events page costs
+    100 of 600), and on a shared network other callers spend the same budget."""
+    for i in range(tries):
+        r = client.get(url, params=params)
+        if r.status_code == 429 and i < tries - 1:
+            wait = _f(r.headers.get("x-ratelimit-reset")) or 0
+            time.sleep(max(wait, 1.0) + i * 2)
+            continue
+        return r.raise_for_status().json()
+    return {}
+
+
 def fetch_events(series: str, client: httpx.Client | None = None) -> list[dict]:
     client = client or httpx.Client(timeout=30)
     out, cursor = [], None
@@ -62,7 +76,7 @@ def fetch_events(series: str, client: httpx.Client | None = None) -> list[dict]:
         params = {"series_ticker": series, "status": "open", "with_nested_markets": "true", "limit": 200}
         if cursor:
             params["cursor"] = cursor
-        page = client.get(f"{BASE}/events", params=params).raise_for_status().json()
+        page = get_json(client, f"{BASE}/events", params)
         out += page.get("events", [])
         cursor = page.get("cursor")
         if not cursor or not page.get("events"):
@@ -76,7 +90,7 @@ def _f(x) -> float | None:
         return None
 
 
-def _resolver(con):
+def _resolver(con, source: str = "kalshi"):
     from .teams import TeamResolver
 
     res = TeamResolver.from_db(con)
@@ -84,7 +98,7 @@ def _resolver(con):
     def team_id(name: str) -> int | None:
         before = dict(res.unmatched)
         for cand in dict.fromkeys((name, re.sub(r"\bSt\.$", "State", name))):    # 'Iowa St.'
-            t = res.resolve("kalshi", cand)
+            t = res.resolve(source, cand)
             if t is not None:
                 res.unmatched.clear()
                 res.unmatched.update(before)
@@ -172,7 +186,10 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
                         continue
                     is_home = t == int(g.home_id)
                     strike = 0.0 if market == "winner" else _f(mk.get("floor_strike"))
-                    if strike is None or abs(strike - (M if is_home else -M)) > MAX_DIST:
+                    # the tail check guards the margin distribution; a winner priced off the moneyline
+                    # does not use it, so a big favorite's winner contract is still priced
+                    from_ml = market == "winner" and gid in ml.index
+                    if strike is None or (not from_ml and abs(strike - (M if is_home else -M)) > MAX_DIST):
                         continue
                     p_yes, center = float(pmf[(SUPPORT if is_home else -SUPPORT) > strike].sum()), M
                     anchor = "model"
@@ -255,7 +272,7 @@ def grade(df: pd.DataFrame, con: duckdb.DuckDBPyConnection) -> pd.DataFrame:
 
 
 def post(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, path, now=None,
-         events: dict | None = None) -> pd.DataFrame:
+         events: dict | None = None, priced: pd.DataFrame | None = None) -> pd.DataFrame:
     """Append this pull's picks to `path` (frozen rows: a game/market already picked is never re-picked
     or changed), then grade every row. Returns the file's rows."""
     from pathlib import Path
@@ -266,7 +283,9 @@ def post(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, path,
            if path.exists() else pd.DataFrame(columns=COLS))
     if len(old) and "anchor" not in old:
         old["anchor"] = "model"          # rows posted before winner contracts were priced off the moneyline
-    new = picks(price_open_contracts(con, cfg, season, events=events, now=now), cfg.min_ev)
+    if priced is None:
+        priced = price_open_contracts(con, cfg, season, events=events, now=now)
+    new = picks(priced, cfg.min_ev)
     if len(new) and len(old):
         seen = set(zip(old.game_id.astype(int), old.market.map(FAMILY)))
         new = new[[(int(g), f) not in seen for g, f in zip(new.game_id, new.family)]]

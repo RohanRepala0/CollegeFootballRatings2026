@@ -248,15 +248,74 @@ def kalshi(season: int = typer.Option(...)):
     """Post Kalshi picks for upcoming bowl and playoff games to <season>/postseason/kalshi.csv
     (frozen once posted; graded on final scores), then refresh the postseason page."""
     from . import kalshi as k
+    from .polymarket import save_quotes
     from .publish import POST_DIR, publish_postseason, publish_season_index
 
     con, cfg = _con(), BacktestConfig.from_settings()
-    rows = k.post(con, cfg, season, config.ROOT / str(season) / POST_DIR / "kalshi.csv")
+    priced = k.price_open_contracts(con, cfg, season)
+    typer.echo(f"saved {save_quotes(con, priced, 'kalshi')} Kalshi quotes to venue_quotes")
+    rows = k.post(con, cfg, season, config.ROOT / str(season) / POST_DIR / "kalshi.csv", priced=priced)
     new = rows[rows.status == "posted"] if len(rows) else rows
     cols = ["game", "bet", "side", "contract", "ask", "model", "ev", "depth", "posted_at"]
     typer.echo(new[cols].to_string(index=False) if len(new) else "no Kalshi pick clears the bar")
     typer.echo(f"wrote {publish_postseason(con, cfg, season)}")
     typer.echo(f"wrote {publish_season_index(con, season, cfg=cfg)}")
+
+
+@app.command()
+def venues(season: int = typer.Option(...)):
+    """Shop each upcoming game's winner price across Kalshi and Polymarket US against the books, save
+    every quote to venue_quotes, post Polymarket US picks to <season>/postseason/polymarket.csv (frozen,
+    graded like kalshi.csv) and write <season>/postseason/venues.md."""
+    from . import kalshi as k
+    from . import polymarket as pm
+    from .publish import POST_DIR
+
+    con, cfg = _con(), BacktestConfig.from_settings()
+    out = config.ROOT / str(season) / POST_DIR
+    kp = k.price_open_contracts(con, cfg, season)
+    pp = pm.price_open(con, season)
+    typer.echo(f"saved {pm.save_quotes(con, kp, 'kalshi')} Kalshi and {pm.save_quotes(con, pp, 'polymarket')} "
+               "Polymarket US quotes to venue_quotes")
+    rows = pm.post(con, cfg, season, out / "polymarket.csv", priced=pp)
+    new = rows[rows.status == "posted"] if len(rows) else rows
+    cols = ["game", "bet", "ask", "cost", "model", "ev", "depth", "posted_at"]
+    typer.echo(new[cols].to_string(index=False) if len(new) else "no Polymarket US pick clears the bar")
+    shopped = pm.shop(kp, pp)
+    pm.write_venues_page(shopped, out / "venues.md")
+    typer.echo(f"wrote {out / 'venues.md'} ({len(shopped)} sides)")
+
+
+@app.command()
+def gaps(season: int = typer.Option(2026)):
+    """Books vs Polymarket US at kickoff on every settled game: who was right, by size of gap
+    (reports/gaps_<date>.md; pre-registered in cfbmodel.gaps)."""
+    from . import gaps as gp
+    from . import polymarket as pm
+    from .fetch import Fetcher
+
+    con = _con()
+    df, unmatched = gp.history(con, season, Fetcher(con, min_interval=0.12))
+    unmatched.to_csv(config.REPORTS_DIR / f"polymarket_unmatched_{season}.csv", index=False)
+    d = df[df.p_book.notna()]
+    tries = [{"rule": "live rule, app fee", "bets": gp.bets(d)},
+             {"rule": "live rule, API fee", "bets": gp.bets(d, theta=pm.API_THETA)}]
+    typer.echo(gp.accuracy(d).round(4).to_string(index=False))
+    typer.echo(f"wrote {gp.write_report(df, unmatched, tries, gp.FINDINGS)}")
+
+
+@app.command()
+def check(season: int = typer.Option(...)):
+    """Count, twins, blanks: data checks to run before the model (exits 1 on an error)."""
+    from . import checks
+
+    found = checks.run(_con(), season)
+    if found.empty:
+        typer.echo(f"{season}: every check passed")
+        return
+    typer.echo(found.to_string(index=False))
+    if (found.severity == "error").any():
+        raise typer.Exit(1)
 
 
 @app.command()

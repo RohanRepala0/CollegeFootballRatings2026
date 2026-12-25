@@ -17,7 +17,7 @@ Model = SP+ (and BCF Toys FEI when posted) blended with the betting market. Win 
 | Quarterfinal · Chick-fil-A Peach Bowl | Fri Jan 1, 4:00 PM ET | BYU vs Georgia | Georgia −17.5 | Georgia by 17.2 | 86% Georgia | 49.5 → 49.6 | — | pending |
 | Quarterfinal · Rose Bowl | Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Texas −3 | Texas by 3.1 | 58% Texas | 51.5 → 51.3 | — | pending |
 
-Fair odds for every round, every possible title game and the title, next to Kalshi's futures: [playoff.md](playoff.md), with an interactive odds-and-edges board in [dashboard.html](dashboard.html) and posted futures in [futures.csv](futures.csv) (`cfb bracket`).
+Fair odds for every round, every possible title game and the title, next to Kalshi's futures: [playoff.md](playoff.md), with an interactive odds-and-edges board in [dashboard.html](dashboard.html) and posted futures in [futures.csv](futures.csv) (`cfb bracket`). Each winner price shopped across Kalshi and Polymarket US: [venues.md](venues.md), with Polymarket US picks in [polymarket.csv](polymarket.csv) (`cfb venues`).
 
 ## Signals
 

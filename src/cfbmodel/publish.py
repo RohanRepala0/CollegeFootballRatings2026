@@ -441,7 +441,9 @@ def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes:
                          f"{'—' if np.isnan(fav) else f'{fav:.0%} {favteam}'} | {ou} | {pick} | {res} |")
         parts.append("\nFair odds for every round, every possible title game and the title, next to Kalshi's futures: "
                      "[playoff.md](playoff.md), with an interactive odds-and-edges board in [dashboard.html](dashboard.html) "
-                     "and posted futures in [futures.csv](futures.csv) (`cfb bracket`).\n")
+                     "and posted futures in [futures.csv](futures.csv) (`cfb bracket`). Each winner price shopped "
+                     "across Kalshi and Polymarket US: [venues.md](venues.md), with Polymarket US picks in "
+                     "[polymarket.csv](polymarket.csv) (`cfb venues`).\n")
     parts += ["## Signals\n", "1 unit each. Totals at −110 at the O/U in SP+'s postseason sheet (posted by Dec 10); "
               "spreads at the listed book's current number. **Now** is the best current number at your books (DraftKings "
               "via CFBD) when the row was written and the same bet's EV there: the record grades every signal at its "
@@ -543,6 +545,13 @@ def publish_postseason(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, seas
         kalshi["kickoff"] = pd.to_datetime(kalshi.kickoff, utc=True)
         kalshi = grade(kalshi, con)
         kalshi.reindex(columns=COLS).to_csv(k_path, index=False)
+    p_path = out / "polymarket.csv"
+    if p_path.exists():
+        from .kalshi import COLS, grade
+
+        poly = pd.read_csv(p_path, keep_default_na=False, na_values=[""], float_precision="round_trip")
+        if len(poly):
+            grade(poly, con).reindex(columns=COLS).to_csv(p_path, index=False)
     (out / "README.md").write_text(_postseason_readme(bets, rt, season, notes,
                                                       _bowl_history(con, cp, season) if history else [], kalshi))
     return out

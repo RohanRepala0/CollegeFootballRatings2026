@@ -114,6 +114,9 @@ cfb settle
 cfb grade                                 # win chances vs baselines and the de-vigged closing moneyline
 cfb kalshi --season 2026                  # post Kalshi picks for upcoming bowls and the playoff
 cfb bracket --season 2026                 # playoff fair odds vs Kalshi futures: playoff.md, dashboard.html, futures.csv
+cfb venues --season 2026                  # shop each winner price across Kalshi and Polymarket US: venues.md, polymarket.csv
+cfb gaps                                  # books vs Polymarket US at kickoff, by size of gap (reports/gaps_<date>.md)
+cfb check --season 2026                   # count, twins, blanks: data checks before the model (exit 1 on an error)
 cfb status                                # row counts, CFBD calls this month
 cfb ingest-csc --fresh                    # CSC NIL Go + revenue-share percentiles (see below)
 ```

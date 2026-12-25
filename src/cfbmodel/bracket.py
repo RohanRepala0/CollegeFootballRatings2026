@@ -194,8 +194,10 @@ def kalshi_futures(client=None) -> pd.DataFrame:
     client = client or httpx.Client(timeout=30)
     rows = []
     for market, (event, rate) in KALSHI_FUTURES.items():
-        e = client.get(f"https://api.elections.kalshi.com/trade-api/v2/events/{event}",
-                       params={"with_nested_markets": "true"}).raise_for_status().json()
+        from .kalshi import get_json
+
+        e = get_json(client, f"https://api.elections.kalshi.com/trade-api/v2/events/{event}",
+                     {"with_nested_markets": "true"})
         for m in (e.get("event", {}).get("markets") or e.get("markets") or []):
             sub = m.get("yes_sub_title") or ""
             key = tuple(KALSHI_NAMES.get(x.strip(), x.strip()) for x in sub.split(" vs ")) if market == "matchup" \
