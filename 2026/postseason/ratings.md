@@ -1,6 +1,6 @@
 # 2026 · Postseason ratings
 
-Lines as of Thu Dec 24, 10:26 PM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
+Lines as of Thu Dec 24, 10:40 PM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
 
 | Kickoff | Game | Line | Model | Win % | SP+ | BCF | Early O/U | Now | Model total | Final |
 |---|---|---|---|---:|---|---|---:|---:|---:|---|
@@ -23,7 +23,7 @@ Lines as of Thu Dec 24, 10:26 PM ET. Model = SP+ and BCF Toys FEI blended with t
 | Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | Oregon State −1.5 | Oregon State by 1.8 | 52% Oregon State | Oregon State by 14.5 | Oregon State by 10.8 | 65.5 | 64.5 | 64.3 | 50–35 |
 | Wed Dec 23, 9:00 PM ET | Liberty vs New Mexico | Liberty −3.5 | Liberty by 3.5 | 61% Liberty | Liberty by 4.1 | Liberty by 2.4 | 42.5 | 43.8 | 43.5 | 20–34 |
 | Thu Dec 24, 2:30 PM ET | Wyoming vs Tulane | Wyoming −1.5 | Wyoming by 1.6 | 52% Wyoming | Wyoming by 5.0 | Wyoming by 0.9 | 45.5 | 46.5 | 45.6 | 34–26 |
-| Thu Dec 24, 7:00 PM ET | San Diego State vs UNLV | UNLV −2.5 | UNLV by 2.6 | 54% UNLV | UNLV by 6.1 | UNLV by 0.7 | 51.5 | 50.8 | 51.2 |  |
+| Thu Dec 24, 7:00 PM ET | San Diego State vs UNLV | UNLV −2.5 | UNLV by 2.6 | 54% UNLV | UNLV by 6.1 | UNLV by 0.7 | 51.5 | 50.8 | 51.2 | 25–47 |
 | Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | Northwestern −2.5 | Northwestern by 2.6 | 54% Northwestern | Northwestern by 1.7 | Northwestern by 9.1 | 42.5 | 42.8 | 44.1 |  |
 | Sat Dec 26, 2:00 PM ET | James Madison vs Pittsburgh | James Madison −4.5 | James Madison by 4.9 | 63% James Madison | James Madison by 10.5 | James Madison by 1.4 | 51.5 | 51.5 | 51.2 |  |
 | Sat Dec 26, 3:30 PM ET | Illinois vs North Carolina | North Carolina −6.5 | North Carolina by 6.2 | 66% North Carolina | Illinois by 0.2 | North Carolina by 0.7 | 48.5 | 47.8 | 49.4 |  |

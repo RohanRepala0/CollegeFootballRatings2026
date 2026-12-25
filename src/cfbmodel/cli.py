@@ -272,6 +272,31 @@ def grade():
     typer.echo(f"wrote {grading.write_report(df)}")
 
 
+@app.command()
+def bracket(season: int = typer.Option(...), sims: int = typer.Option(200_000)):
+    """College Football Playoff fair odds: simulate the bracket and compare with Kalshi's futures
+    (<season>/postseason/playoff.md)."""
+    from . import bracket as br
+    from .weekly import load_production
+
+    if season != 2026:
+        raise typer.BadParameter("only the 2026-27 bracket is defined (cfbmodel.bracket.CFP_2026)")
+    con = _con()
+    params, _ = load_production()
+    out = br.build(con, season, br.CFP_2026, params, n=sims)
+    quotes = br.kalshi_futures()
+    cmp = br.compare(out["sim"], quotes)
+    path = config.ROOT / str(season) / "postseason" / "playoff.md"
+    br.write_page(out, cmp, quotes, path)
+    for t in sorted(out["sim"]["title"], key=lambda t: -out["sim"]["title"][t]):
+        p = out["sim"]["title"][t]
+        typer.echo(f"{t:12s} title {p:6.1%}  fair {br.fair_american(p)}")
+    picks = cmp[cmp.pick] if len(cmp) else cmp
+    typer.echo(picks[["market", "contract", "side", "price", "model", "ev"]].to_string(index=False) if len(picks)
+               else "no Kalshi futures contract clears the bar")
+    typer.echo(f"wrote {path}")
+
+
 @app.command("backtest-totals")
 def backtest_totals(distribution: str = typer.Option("best", help="normal | normal_linear_sigma | normal_shift | "
                                                      "frequency_weighted | best (by model.distribution_metric)")):
