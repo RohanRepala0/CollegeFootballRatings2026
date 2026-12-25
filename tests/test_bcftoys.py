@@ -84,3 +84,20 @@ def test_week0_heading_is_timed_by_cfbd_week_1(con):
                                 datetime(2026, 12, 1, tzinfo=timezone.utc), pub, True)
     assert r.issues == [] and r.projections[0].game_id == 5
     assert r.projections[0].published_at == pd.Timestamp("2026-08-29T15:00:00Z")
+
+
+def test_bowl_week_heading_is_timed_by_its_first_kickoff(con):
+    """BCF labels bowl weeks 'Week 16', 'Week 17'; CFBD files them as postseason."""
+    db.upsert_df(con, "teams", pd.DataFrame([
+        {"team_id": i, "school": n, "abbreviation": None, "conference": None, "classification": "fbs",
+         "alternate_names": []} for i, n in [(61, "Georgia"), (2, "Auburn")]]), "team_id")
+    html = HTML.replace("Week 7 Game", "Week 17 Game").split("<h3>Week 6")[0] + "</body></html>"
+    parsed, _ = bcftoys.parse_page(html, 2026)
+    games = GameIndex(pd.DataFrame([{"game_id": 7, "season": 2026, "week": 1, "season_type": "postseason",
+                                     "start_date": "2026-12-26T17:00:00Z", "home_id": 61, "away_id": 2,
+                                     "neutral_site": True, "home_points": None, "away_points": None}]))
+    pub = bcftoys.published_times(games, 2026, parsed)
+    r = bcftoys.to_parse_result(parsed, games, TeamResolver.from_db(con),
+                                datetime(2026, 12, 22, tzinfo=timezone.utc), pub, True)
+    assert r.issues == [] and r.projections[0].game_id == 7
+    assert r.projections[0].published_at == pd.Timestamp("2026-12-26T16:00:00Z")

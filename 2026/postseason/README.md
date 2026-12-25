@@ -1,0 +1,70 @@
+# 2026 · Postseason
+
+Bowls and the College Football Playoff. Games that had not kicked off when they were first written here are **live** (posted before kickoff); games that had already started are **backtest** (same rules, model fit on seasons before 2026). Rows are frozen once written; new games are added as their matchups are set.
+
+## College Football Playoff
+
+Model = SP+ (and BCF Toys FEI when posted) blended with the betting market. Win % is the favorite's chance to win outright. A pick is listed only when it clears the +2% EV bar; otherwise the model agrees with the market.
+
+| Round | Kickoff | Game | Line | Model | Win % | O/U → model total | Pick | Result |
+|---|---|---|---|---|---:|---|---|---|
+| First round | Fri Dec 18, 8:00 PM ET | Indiana at BYU | BYU −1.5 | BYU by 1.4 | 52% BYU | 43.5 → 44.3 | — | Indiana 21, BYU 31 |
+| First round | Sat Dec 19, 12:00 PM ET | Iowa at Tennessee | Tennessee −3.5 | Tennessee by 3.6 | 61% Tennessee | 36.5 → 37.6 | **Over 36.5** (backtest, EV +5.6%) | Iowa 25, Tennessee 24 · ✅ |
+| First round | Sat Dec 19, 3:30 PM ET | Boise State at Texas | Texas −19.5 | Texas by 18.9 | 88% Texas | 51.5 → 52.0 | — | Boise State 18, Texas 44 |
+| First round | Sat Dec 19, 7:30 PM ET | Texas Tech at Miami | Miami −8.5 | Miami by 8.5 | 72% Miami | 64.5 → 63.3 | — | Texas Tech 33, Miami 35 |
+| Quarterfinal · Vrbo Fiesta Bowl | Wed Dec 30, 7:30 PM ET | Miami vs Utah | Miami −1 | Miami by 0.9 | 51% Miami | 59.5 → 59.6 | — | pending |
+| Quarterfinal · Goodyear Cotton Bowl Classic | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | Notre Dame −9.5 | Notre Dame by 9.1 | 74% Notre Dame | 43.5 → 44.5 | **Over 43.5** (live, EV +3.0%) | pending |
+| Quarterfinal · Chick-fil-A Peach Bowl | Fri Jan 1, 4:00 PM ET | BYU vs Georgia | Georgia −17.5 | Georgia by 17.2 | 86% Georgia | 49.5 → 49.6 | — | pending |
+| Quarterfinal · Rose Bowl | Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Texas −3 | Texas by 3.1 | 58% Texas | 51.5 → 51.3 | — | pending |
+
+Fair odds for every round, every possible title game and the title, next to Kalshi's futures: [playoff.md](playoff.md), with an interactive odds-and-edges board in [dashboard.html](dashboard.html) and posted futures in [futures.csv](futures.csv) (`cfb bracket`). Each winner price shopped across Kalshi and Polymarket US: [venues.md](venues.md), with Polymarket US picks in [polymarket.csv](polymarket.csv) (`cfb venues`).
+
+## Signals
+
+1 unit each. Totals at −110 at the O/U in SP+'s postseason sheet (posted by Dec 10); spreads at the listed book's current number. **Now** is the best current number at your books (DraftKings via CFBD) when the row was written and the same bet's EV there: the record grades every signal at its listed number, but below +2% the early-number edge was already gone.
+
+| Kickoff | Game | Bowl | Bet | Rule | EV | Now | Status | Result |
+|---|---|---|---|---|---:|---|---|---|
+| Sat Dec 19, 12:00 PM ET | Iowa at Tennessee | First round | **Over 36.5** | Totals, early number | +5.6% | — | backtest | ✅ W (+0.91) · Iowa 25, Tennessee 24 |
+| Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | San Diego County Credit Union Poinsettia Bowl | **Under 65.5** | Totals, early number | +2.6% | DraftKings 64.5 · -2.7% | live | ❌ L (-1.00) · Stanford 50, Oregon State 35 |
+| Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | Bad Boy Mowers Pinstripe Bowl | **Over 42.5** | Totals, early number | +3.7% | DraftKings 42.5 · -0.1% | live | pending |
+| Mon Dec 28, 2:00 PM ET | Army vs Virginia Tech | Freedom Mortgage Military Bowl | **Over 50.5** | Totals, early number | +3.5% | DraftKings 49.5 · -1.4% | live | pending |
+| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | TaxSlayer Gator Bowl | **Louisville +7.5 (draftkings (CFBD line))** | Spreads, your book now | +3.9% | DraftKings 7.5 · +3.9% | live | pending |
+| Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | Quarterfinal · Goodyear Cotton Bowl Classic | **Over 43.5** | Totals, early number | +3.0% | DraftKings 43.5 · +0.1% | live | pending |
+| Sat Jan 2, 7:30 PM ET | Iowa State vs LSU | AutoZone Liberty Bowl | **LSU −7 (draftkings (CFBD line))** | Spreads, your book now | +2.3% | DraftKings -7 · +2.3% | live | pending |
+
+**Live:** 0–1, -1.00 units. **Backtest:** 1–0, +0.91 units.
+
+## Kalshi picks
+
+Contracts on Kalshi whose ask is below the model's probability by at least 1.5 points and +2% EV after Kalshi's taker fee (0.07 × p × (1 − p) per contract), with at least 50 contracts offered at that price; at most one margin and one total pick per game. The model is the sportsbook consensus blended with the sources, so an edge here mostly means Kalshi prices the game differently from the books. Graded at the price posted, 1 unit risked per pick. Not backtested on Kalshi's own price history.
+
+| Kickoff | Game | Bet | Kalshi contract | Ask | Model | EV | Posted | Result |
+|---|---|---|---|---:|---:|---:|---|---|
+| Tue Dec 22, 8:30 PM ET | Arizona State vs Washington | **Arizona State to win** | NO on 'Washington' | 23¢ | 26.3% | +8.6% | Tue Dec 22, 7:10 PM ET | ❌ L (-1.00) · Arizona State 23, Washington 41 |
+| Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | **Under 54.5** | NO on 'Over 54.5 points' | 26¢ | 30.0% | +9.8% | Tue Dec 22, 7:10 PM ET | ❌ L (-1.00) · Stanford 50, Oregon State 35 |
+| Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | **Northwestern -11.5** | YES on 'Northwestern wins by over 11.5 points' | 21¢ | 24.1% | +8.7% | Thu Dec 24, 10:57 PM ET | pending |
+| Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | **Over 43.5** | YES on 'Over 43.5 points' | 45¢ | 50.0% | +6.9% | Thu Dec 24, 10:57 PM ET | pending |
+| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | **Louisville to win** | NO on 'Auburn' | 29¢ | 31.9% | +5.0% | Tue Dec 22, 7:13 PM ET | pending |
+| Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | **Penn State to win** | NO on 'Kentucky' | 41¢ | 44.9% | +5.2% | Tue Dec 22, 7:10 PM ET | pending |
+| Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | **Over 42.5** | YES on 'Over 42.5 points' | 50¢ | 54.7% | +5.8% | Tue Dec 22, 7:10 PM ET | pending |
+| Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | **Wisconsin to win** | YES on 'Wisconsin' | 41¢ | 44.8% | +4.9% | Tue Dec 22, 7:10 PM ET | pending |
+
+**Kalshi picks:** 0–2, -2.00 units
+
+Re-check (Dec 25): the 4 moneyline picks above were priced off the spread through the model's margin distribution. Graded walk-forward 2022–2026, that conversion overstates 3–10.5 point underdogs by about 1.5 points, and against DraftKings' de-vigged moneyline none of these clears the bar. Winner contracts are now priced off the books' moneyline. These stay in the record as posted.
+
+## The same rules in past bowls and playoffs, 2022–2025
+
+Walk-forward: each season's bowls scored by a model fit only on earlier seasons. Small samples: read them as a sanity check, not as an edge.
+
+| Rule | Signals | Record | Units | Line value |
+|---|---:|---|---:|---:|
+| Totals, early number (headline) | 18 | 12–6 | +4.91 | +2.62 pts |
+| Totals, closing number | 12 | 5–6–1 | -1.45 | — |
+| Spreads, closing number | 17 | 10–7 | +2.09 | — |
+| Spreads, early number | 2 | 0–2 | -2.00 | -1.00 pts |
+
+## Ratings
+
+Every postseason game's line, model line and win probability: [ratings.md](ratings.md) · [ratings.csv](ratings.csv) (44 games).

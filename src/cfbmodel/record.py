@@ -138,7 +138,8 @@ def write_record(rec: dict, path: Path | None = None) -> tuple[Path, Path]:
     return path, json_path
 
 
-def week_picks(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, week: int) -> pd.DataFrame:
+def week_picks(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, week: int,
+               season_type: str = "regular") -> pd.DataFrame:
     """This week's signals under the record's headline rule: totals at the early-week O/U
     from the SP+ sheet, with the distribution, source weights and early alpha fit on seasons
     before `season` (what `season_record` uses). Unplayed games included; `current_total` is
@@ -169,8 +170,8 @@ def week_picks(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int,
     now_lines = now_lines.assign(book=now_lines.provider.str[5:].str.lower())
     now_lines = now_lines[now_lines.book.isin(books)]
 
-    games = con.execute("""SELECT * FROM games WHERE season = ? AND week = ? AND season_type = 'regular'
-                           AND home_division = 'fbs' AND away_division = 'fbs'""", [season, week]).df()
+    games = con.execute("""SELECT * FROM games WHERE season = ? AND week = ? AND season_type = ?
+                           AND home_division = 'fbs' AND away_division = 'fbs'""", [season, week, season_type]).df()
     proj = point_in_time_projections(con, games, log=False).dropna(subset=["exp_total"])
     matrix = proj.pivot_table(index="game_id", columns="source", values="exp_total", aggfunc="last")
     df = (games.merge(totals.early_total(con), on="game_id", how="left")

@@ -114,16 +114,23 @@ def ingest_sp(season: int = typer.Option(...), xlsx: Optional[Path] = typer.Opti
 
     con = _con()
     games, resolver = GameIndex.from_db(con, [season]), _resolver(con)
+    snap_time = None
     if download:
-        xlsx = Fetcher(con).fetch("sp_plus", sp_plus.workbook_xlsx_url(season), fresh=True, ext="xlsx").path
+        snap = Fetcher(con).fetch("sp_plus", sp_plus.workbook_xlsx_url(season), fresh=True, ext="xlsx")
+        xlsx, snap_time = snap.path, snap.fetched_at
         typer.echo(f"downloaded {xlsx}")
     if xlsx is not None:
         sheet = sp_plus.read_workbook(xlsx, season)
         fetched_at, live_pub = db.utcnow(), {}
+        if snap_time is None:                       # a workbook we downloaded earlier: its fetch time
+            row = con.execute("SELECT fetched_at FROM raw_snapshots WHERE path_on_disk = ?",
+                              [str(Path(xlsx).resolve())]).fetchone()
+            snap_time = row[0] if row else None
     else:
         sheet, live_pub = sp_plus.fetch_season(Fetcher(con), season, config.secrets().google_api_key, live_week)
         fetched_at = db.utcnow()
     published = sp_plus.inferred_published_at(games, season, sheet.games)
+    published.update(sp_plus.snapshot_published_at(games, season, sheet.games, snap_time))
     archived = [g for g in sheet.games if (g.week, g.season_type) not in live_pub]
     result = sp_plus.to_parse_result(archived, sheet.ratings, games, resolver, fetched_at, published, True)
     if live_pub:
@@ -213,11 +220,13 @@ def picks(season: int = typer.Option(...), week: int = typer.Option(...)):
 
 @app.command()
 def publish(season: int = typer.Option(...), week: list[int] = typer.Option(None, help="Repeatable."),
-            all_weeks: bool = typer.Option(False, "--all", help="Every week with projections so far.")):
+            all_weeks: bool = typer.Option(False, "--all", help="Every week with projections so far."),
+            postseason: bool = typer.Option(False, "--postseason", help="Bowls and the playoff: <season>/postseason/.")):
     """Write <season>/week-NN/ folders (ratings and actionable bets) and <season>/README.md.
 
-    A week is frozen once written: re-running only adds final scores and results."""
-    from .publish import publish_season_index, publish_week, week_dir
+    A week is frozen once written: re-running only adds final scores and results. The postseason
+    folder is frozen row by row: games are added as their matchups are set."""
+    from .publish import publish_postseason, publish_season_index, publish_week, week_dir
     from .record import season_record
 
     con, cfg = _con(), BacktestConfig.from_settings()
@@ -229,7 +238,138 @@ def publish(season: int = typer.Option(...), week: list[int] = typer.Option(None
     rec = season_record(con, cfg, season) if new else None
     for w in sorted(weeks):
         typer.echo(f"wrote {publish_week(con, cfg, season, w, rec=rec)}")
+    if postseason:
+        typer.echo(f"wrote {publish_postseason(con, cfg, season)}")
     typer.echo(f"wrote {publish_season_index(con, season, cfg=cfg)}")
+
+
+@app.command()
+def kalshi(season: int = typer.Option(...)):
+    """Post Kalshi picks for upcoming bowl and playoff games to <season>/postseason/kalshi.csv
+    (frozen once posted; graded on final scores), then refresh the postseason page."""
+    from . import kalshi as k
+    from .polymarket import save_quotes
+    from .publish import POST_DIR, publish_postseason, publish_season_index
+
+    con, cfg = _con(), BacktestConfig.from_settings()
+    priced = k.price_open_contracts(con, cfg, season)
+    typer.echo(f"saved {save_quotes(con, priced, 'kalshi')} Kalshi quotes to venue_quotes")
+    rows = k.post(con, cfg, season, config.ROOT / str(season) / POST_DIR / "kalshi.csv", priced=priced)
+    new = rows[rows.status == "posted"] if len(rows) else rows
+    cols = ["game", "bet", "side", "contract", "ask", "model", "ev", "depth", "posted_at"]
+    typer.echo(new[cols].to_string(index=False) if len(new) else "no Kalshi pick clears the bar")
+    typer.echo(f"wrote {publish_postseason(con, cfg, season)}")
+    typer.echo(f"wrote {publish_season_index(con, season, cfg=cfg)}")
+
+
+@app.command()
+def venues(season: int = typer.Option(...)):
+    """Shop each upcoming game's winner price across Kalshi and Polymarket US against the books, save
+    every quote to venue_quotes, post Polymarket US picks to <season>/postseason/polymarket.csv (frozen,
+    graded like kalshi.csv) and write <season>/postseason/venues.md."""
+    from . import kalshi as k
+    from . import polymarket as pm
+    from .publish import POST_DIR
+
+    con, cfg = _con(), BacktestConfig.from_settings()
+    out = config.ROOT / str(season) / POST_DIR
+    kp = k.price_open_contracts(con, cfg, season)
+    pp = pm.price_open(con, season)
+    typer.echo(f"saved {pm.save_quotes(con, kp, 'kalshi')} Kalshi and {pm.save_quotes(con, pp, 'polymarket')} "
+               "Polymarket US quotes to venue_quotes")
+    rows = pm.post(con, cfg, season, out / "polymarket.csv", priced=pp)
+    new = rows[rows.status == "posted"] if len(rows) else rows
+    cols = ["game", "bet", "ask", "cost", "model", "ev", "depth", "posted_at"]
+    typer.echo(new[cols].to_string(index=False) if len(new) else "no Polymarket US pick clears the bar")
+    shopped = pm.shop(kp, pp)
+    pm.write_venues_page(shopped, out / "venues.md")
+    typer.echo(f"wrote {out / 'venues.md'} ({len(shopped)} sides)")
+
+
+@app.command()
+def gaps(season: int = typer.Option(2026)):
+    """Books vs Polymarket US at kickoff on every settled game: who was right, by size of gap
+    (reports/gaps_<date>.md; pre-registered in cfbmodel.gaps)."""
+    from . import gaps as gp
+    from . import polymarket as pm
+    from .fetch import Fetcher
+
+    con = _con()
+    df, unmatched = gp.history(con, season, Fetcher(con, min_interval=0.12))
+    unmatched.to_csv(config.REPORTS_DIR / f"polymarket_unmatched_{season}.csv", index=False)
+    d = df[df.p_book.notna()]
+    tries = [{"rule": "live rule, app fee", "bets": gp.bets(d)},
+             {"rule": "live rule, API fee", "bets": gp.bets(d, theta=pm.API_THETA)}]
+    typer.echo(gp.accuracy(d).round(4).to_string(index=False))
+    typer.echo(f"wrote {gp.write_report(df, unmatched, tries, gp.FINDINGS)}")
+
+
+@app.command()
+def check(season: int = typer.Option(...)):
+    """Count, twins, blanks: data checks to run before the model (exits 1 on an error)."""
+    from . import checks
+
+    found = checks.run(_con(), season)
+    if found.empty:
+        typer.echo(f"{season}: every check passed")
+        return
+    typer.echo(found.to_string(index=False))
+    if (found.severity == "error").any():
+        raise typer.Exit(1)
+
+
+@app.command()
+def grade():
+    """Win chances graded like a forecast: walk-forward log loss and Brier next to baselines and the
+    de-vigged closing moneyline (reports/grading_<date>.md)."""
+    from . import grading
+
+    con, cfg = _con(), BacktestConfig.from_settings()
+    cfg.seasons = sorted(set(cfg.seasons) | {config.settings()["backtest"]["holdout_season"]})
+    df = grading.win_prob_frame(con, cfg)
+    typer.echo(grading.scores(df).round(4).to_string(index=False))
+    typer.echo(f"wrote {grading.write_report(df)}")
+
+
+@app.command()
+def bracket(season: int = typer.Option(...), sims: int = typer.Option(200_000)):
+    """College Football Playoff fair odds: simulate the bracket and compare with Kalshi's futures
+    (<season>/postseason/playoff.md)."""
+    from . import bracket as br
+    from .weekly import load_production
+
+    if season != 2026:
+        raise typer.BadParameter("only the 2026-27 bracket is defined (cfbmodel.bracket.CFP_2026)")
+    con = _con()
+    params, _ = load_production()
+    quotes = br.kalshi_futures()
+    out, cmp = br.robust_compare(con, season, br.CFP_2026, params, quotes, n=sims)
+    out["kalshi_games"] = br.kalshi_games(br.CFP_2026)
+    from . import dashboard
+    from . import kalshi as k
+    from .publish import POST_DIR
+
+    post_dir = config.ROOT / str(season) / POST_DIR
+    try:
+        bowls = k.price_open_contracts(con, BacktestConfig.from_settings(), season)
+    except Exception as e:  # the dashboard still renders without the bowl board
+        typer.echo(f"bowl contracts skipped: {e}")
+        bowls = None
+    posted_path = post_dir / "kalshi.csv"
+    posted = pd.read_csv(posted_path, keep_default_na=False, na_values=[""]) if posted_path.exists() else None
+    out["futures"] = br.post_futures(cmp, con, season, br.CFP_2026, post_dir / "futures.csv")
+    dash = dashboard.write(dashboard.build_data(out, cmp, quotes, br.CFP_2026, bowls, posted, out["futures"]),
+                           post_dir / "dashboard.html")
+    typer.echo(f"wrote {dash}")
+    path = config.ROOT / str(season) / "postseason" / "playoff.md"
+    br.write_page(out, cmp, quotes, path)
+    for t in sorted(out["sim"]["title"], key=lambda t: -out["sim"]["title"][t]):
+        p = out["sim"]["title"][t]
+        typer.echo(f"{t:12s} title {p:6.1%}  fair {br.fair_american(p)}")
+    picks = cmp[cmp.pick] if len(cmp) else cmp
+    typer.echo(picks[["market", "contract", "side", "price", "model", "ev"]].to_string(index=False) if len(picks)
+               else "no Kalshi futures contract clears the bar")
+    typer.echo(f"wrote {path}")
 
 
 @app.command("backtest-totals")

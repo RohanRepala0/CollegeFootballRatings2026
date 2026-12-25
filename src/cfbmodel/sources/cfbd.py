@@ -165,8 +165,10 @@ def parse_lines(payload: list[dict], fetched_at: datetime) -> ParseResult:
             provider = f"cfbd:{ln.get('provider', 'unknown')}"
             spread = _num(ln.get("spread"))
             total = _num(_get(ln, "overUnder", "over_under"))
-            if spread is not None or total is not None:
-                out.lines.append(LineRow(game_id, provider, "close", spread, fetched_at, total=total))
+            ml_home, ml_away = _num(_get(ln, "homeMoneyline", "home_moneyline")), _num(_get(ln, "awayMoneyline", "away_moneyline"))
+            if spread is not None or total is not None or ml_home is not None:
+                out.lines.append(LineRow(game_id, provider, "close", spread, fetched_at, total=total,
+                                         ml_home=ml_home, ml_away=ml_away))
                 if spread is not None:
                     ok = check_spread_sign(home, away, spread, _get(ln, "formattedSpread", "formatted_spread"))
                     if ok is False:

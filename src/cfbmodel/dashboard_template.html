@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playoff odds and edges</title>
+<meta name="claude:search" content="A college football playoff odds board: the model's fair chances for every team and title-game matchup set against Kalshi's bid and ask, with the edge on every contract. Pick a market, hover rows for details, and price any bet in the calculator. Looks like a precision instrument: long horizontal scales on aluminium with an orange pointer. Also a futures board, fair-odds sheet or betting edge tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#ffffff,#1c1d20);--ink:light-dark(#111214,#eeeff1);--ink2:light-dark(#5c5f66,#9a9ca3);--grid:light-dark(#e3e4e7,#2a2c31);--axis:light-dark(#b9bbc0,#474a50);--kal:light-dark(#257de0,#338ced);--mod:light-dark(#ff4f00,#ff5a1f);--wash:light-dark(rgba(255,79,0,.09),rgba(255,90,31,.16));--ring:light-dark(rgba(11,11,11,.10),rgba(255,255,255,.10));--good:light-dark(#006c10,#53c556);--bad:light-dark(#c62f30,#eb6263);--band:#111214;--bandink:#f3f4f6;--bandink2:#a4a7ae}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header{background:var(--band);color:var(--bandink);padding:28px 0 22px}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:600;margin:0 0 10px;letter-spacing:-.01em;max-width:22ch}
+.lede{color:var(--bandink2);margin:0;max-width:70ch}
+.lede b{color:var(--bandink);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:22px;background:#2a2c31;border-radius:10px;overflow:hidden}
+.tile{background:var(--band);padding:14px 16px}
+.tile .k{color:var(--bandink2);font-size:13px}
+.tile .v{font-size:clamp(26px,3vw,34px);font-weight:600;line-height:1.1;margin:4px 0 2px}
+.tile .v.hot{color:#ff6a26}
+.tile .s{color:var(--bandink2);font-size:13px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ring)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0}
+.filters .lab{color:var(--ink2);font-size:14px;margin-right:4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--card);border-radius:10px;padding:4px;box-shadow:0 0 0 1px var(--ring)}
+.seg button{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.seg button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mod);outline-offset:2px}
+main{padding:18px 0 40px}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring);padding:18px clamp(14px,2.4vw,24px);margin-bottom:18px}
+h2{font-size:21px;line-height:1.2;font-weight:600;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 12px;max-width:80ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);margin:0 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.key-dot{width:12px;height:12px;border-radius:50%;background:var(--mod);display:inline-block}
+.key-ring{width:12px;height:12px;border-radius:50%;border:2px solid var(--mod);display:inline-block}
+.key-band{width:22px;height:10px;border-radius:4px;background:var(--kal);display:inline-block}
+.key-whisk{width:22px;height:2px;background:var(--mod);display:inline-block}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:Geist,system-ui,sans-serif;fill:var(--ink)}
+svg .t2{fill:var(--ink2)}
+.hit{fill:transparent;cursor:default}
+.hit:hover,.hit:focus{fill:var(--wash);outline:none}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--ring),0 6px 24px rgba(0,0,0,.18);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;max-width:300px;display:none}
+#tip .h{font-weight:600;margin-bottom:4px}
+#tip .r{display:flex;gap:10px;justify-content:space-between}
+#tip .r b{font-weight:600;font-variant-numeric:tabular-nums}
+#tip .r i{font-style:normal;color:var(--ink2)}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--ink2);font-size:14px;min-height:32px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--ink2);border-bottom:1px solid var(--axis);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--grid);padding:7px 8px;font-variant-numeric:tabular-nums;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.pick td{background:var(--wash)}
+.two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:700px){.calc{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:14px;color:var(--ink2);margin:0 0 4px}
+select,input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--axis);background:var(--card);color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.check{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:44px;color:var(--ink)}
+.check input{width:20px;height:20px;accent-color:var(--mod)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips button{font:inherit;font-size:14px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--axis);background:transparent;color:var(--ink);cursor:pointer}
+.out{background:var(--bg);border-radius:10px;padding:16px}
+.out .big{font-size:clamp(34px,5vw,46px);font-weight:600;line-height:1.05}
+.out .big.pos{color:var(--good)}.out .big.neg{color:var(--bad)}
+.out .verdict{margin:6px 0 12px;font-weight:500}
+.out dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+.out dt{color:var(--ink2)}.out dd{margin:0;font-variant-numeric:tabular-nums}
+.grid{display:grid;gap:3px;font-size:14px}
+.grid .hd{color:var(--ink2);padding:6px 4px;align-self:end}
+.grid .cell{border-radius:6px;padding:10px 8px;min-height:74px}
+.grid .cell b{display:block;font-size:20px;font-weight:600;line-height:1.1}
+.grid .cell span{display:block;font-size:13px;opacity:.86}
+.tag{font-size:12px;border-radius:5px;padding:1px 6px;background:var(--mod);color:#fff;white-space:nowrap}
+.won{color:var(--good)}.lost{color:var(--bad)}
+.notes li{margin-bottom:6px}
+.notes{color:var(--ink2);font-size:15px}
+.notes b{color:var(--ink);font-weight:500}
+footer{color:var(--ink2);font-size:13px;padding:0 0 30px}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;width:36vw;background:var(--card)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+@media(max-width:600px){.filters .lab{display:none}.seg{flex-wrap:nowrap;width:100%}.seg button{flex:1 1 auto;font-size:14px;padding:0 6px}}
+@media(prefers-reduced-motion:no-preference){.seg button{transition:background .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1 id="headline">College Football Playoff odds and edges</h1>
+    <p class="lede" id="lede">The model's fair chance for every team and title game, set against Kalshi's prices.</p>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</header>
+<div class="bar">
+  <div class="wrap filters" role="group" aria-label="Market">
+    <span class="lab">Market</span>
+    <div class="seg" id="seg">
+      <button type="button" id="mk-semis" data-mk="semis" aria-pressed="false">Semifinal</button>
+      <button type="button" id="mk-final" data-mk="final" aria-pressed="false">Title game</button>
+      <button type="button" id="mk-title" data-mk="title" aria-pressed="true">Title</button>
+      <button type="button" id="mk-matchup" data-mk="matchup" aria-pressed="false">Exact matchup</button>
+    </div>
+  </div>
+</div>
+<main class="wrap">
+  <section class="card" id="scale-card">
+    <h2 id="scale-h">Who wins the title</h2>
+    <p class="sub" id="scale-sub">The orange pointer is the model's fair chance, and its whisker runs to the other de-vig method's answer. The blue band is Kalshi's bid to ask. A pointer to the right of the band means the YES side is cheap; to the left, the NO side.</p>
+    <div class="legend"><span><i class="key-dot"></i>Model, fair chance</span><span><i class="key-whisk"></i>Other de-vig method</span><span><i class="key-band"></i>Kalshi bid–ask</span></div>
+    <svg id="scale" role="img" aria-labelledby="scale-h"></svg>
+    <details><summary>Table view</summary><div class="scroll"><table id="scale-table"></table></div></details>
+  </section>
+
+  <section class="card" id="edge-card">
+    <h2 id="edge-h">Edge on every Kalshi contract</h2>
+    <p class="sub">Expected return per $1 on the better side of each contract, after Kalshi's taker fee. A pick needs +2% EV, 1.5 points of edge and 50 contracts at the price, under <b>both</b> de-vig methods: the filled dot and the ring both have to clear the line.</p>
+    <div class="legend"><span><i class="key-dot"></i>Additive de-vig (used)</span><span><i class="key-ring"></i>Multiplicative de-vig</span></div>
+    <svg id="edges" role="img" aria-labelledby="edge-h"></svg>
+    <details><summary>Table view</summary><div class="scroll"><table id="edge-table"></table></div></details>
+  </section>
+
+  <section class="card" id="calc-card">
+    <h2>Price any bet</h2>
+    <p class="sub">Pick an outcome and type the price you are offered, from a sportsbook or from Kalshi. The page compares it with the model's fair chance under both de-vig methods.</p>
+    <div class="calc">
+      <div>
+        <label for="calc-bet">Outcome</label>
+        <select id="calc-bet"></select>
+        <div class="row">
+          <div><label for="calc-fmt">Price as</label>
+            <select id="calc-fmt"><option value="us">American odds</option><option value="cents">Kalshi price (¢)</option><option value="dec">Decimal odds</option></select></div>
+          <div><label for="calc-price">Price</label><input type="text" id="calc-price" inputmode="text" autocomplete="off" value="+600"></div>
+        </div>
+        <label class="check" for="calc-fee"><input type="checkbox" id="calc-fee"> Include Kalshi's taker fee</label>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="out" id="calc-out" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2 id="grid-h">Every possible title game</h2>
+      <p class="sub">Chance each pairing meets on Jan 25 in Las Vegas, with Kalshi's bid–ask and the model's neutral-site line. Rows come from the Peach/Rose half and columns from the Cotton/Fiesta half; the two halves only meet in the final.</p>
+      <div class="grid" id="grid" role="table" aria-labelledby="grid-h"></div>
+    </section>
+    <section class="card">
+      <h2>Quarterfinals</h2>
+      <p class="sub">Each book's moneyline with its margin removed, the combined price the simulation uses, and Kalshi's game market beside it as a second venue.</p>
+      <div class="scroll"><table id="qf-table"></table></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Bowl contracts on Kalshi right now</h2>
+    <p class="sub" id="bowl-sub">The best side of every open bowl and playoff game contract with at least 50 contracts at the price, ranked by expected return. Highlighted rows clear the bar.</p>
+    <div class="scroll"><table id="bowl-table" class="stack"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Posted Kalshi picks</h2>
+    <p class="sub" id="posted-sub"></p>
+    <div class="scroll"><table id="posted-table" class="stack"></table></div>
+  </section>
+
+  <section class="card notes">
+    <h2>How the numbers are made</h2>
+    <ul id="notes"></ul>
+  </section>
+</main>
+<footer class="wrap" id="foot"></footer>
+<div id="tip" role="tooltip"></div>
+<script>
+{
+const D = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (x, d = 1) => x == null ? '—' : (100 * x).toFixed(d) + '%';
+const sgn = (x, d = 1) => x == null ? '—' : (x >= 0 ? '+' : '−') + Math.abs(100 * x).toFixed(d) + '%';
+const pts = x => x == null ? '—' : (x >= 0 ? '+' : '−') + Math.abs(100 * x).toFixed(1) + ' pts';
+const fair = p => p == null || p <= 0 || p >= 1 ? '—' : (p >= 0.5 ? '−' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p));
+const cents = x => x == null ? '—' : Math.round(100 * x) + '¢';
+const quote = q => q ? Math.round(100 * q.bid) + '–' + Math.round(100 * q.ask) + '¢' : '—';
+const fee = c => 0.07 * c * (1 - c);
+const MK = {semis: 'Who reaches a semifinal', final: 'Who reaches the title game', title: 'Who wins the title', matchup: 'Which title game happens'};
+const MKSHORT = {semis: 'Semifinal', final: 'Title game', title: 'Title', matchup: 'Matchup'};
+const state = {mk: 'title', bet: null, fmt: 'us', price: '+600', fee: false};
+
+function start(saved) {
+  if (!D) { $('headline').textContent = 'No data in this page'; return; }
+  Object.assign(state, saved || {});
+  header(); calcSetup(); grid(); qfTable(); bowls(); posted(); notes();
+  for (const b of document.querySelectorAll('#seg button')) b.addEventListener('click', () => { state.mk = b.dataset.mk; render(); });
+  const ro = new ResizeObserver(() => { drawScale(); drawEdges(); });
+  ro.observe($('scale-card'));
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  mq.addEventListener('change', grid);
+  const themeObs = new MutationObserver(grid);
+  themeObs.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+  window.claude?.hot?.snapshot?.(() => state);
+  render();
+}
+
+function render() {
+  for (const b of document.querySelectorAll('#seg button')) b.setAttribute('aria-pressed', String(b.dataset.mk === state.mk));
+  $('scale-h').textContent = MK[state.mk];
+  $('edge-h').textContent = 'Edge on every Kalshi ' + (state.mk === 'matchup' ? 'title-game matchup' : MKSHORT[state.mk].toLowerCase()) + ' contract';
+  drawScale(); drawEdges(); calc();
+}
+
+function header() {
+  const byTitle = D.teams.map(t => t.name).sort((a, b) => D.rounds.title[b] - D.rounds.title[a]);
+  const robust = D.edges.filter(e => e.pick), one = D.edges.filter(e => !e.pick && e.pick_one);
+  const top = D.matchups[0];
+  $('headline').textContent = robust.length
+    ? robust.length + (robust.length === 1 ? ' playoff contract clears' : ' playoff contracts clear') + ' the bar on Kalshi'
+    : "Kalshi's playoff futures are priced within a few points of fair";
+  $('lede').innerHTML = 'The model gives <b>' + esc(byTitle[0]) + ' ' + pct(D.rounds.title[byTitle[0]]) + '</b> to win the title (Kalshi ' + quote(D.kalshi.title[byTitle[0]]) +
+    ') and makes <b>' + esc(top.a) + ' vs ' + esc(top.b) + '</b> the likeliest title game at ' + pct(top.p) + ', fair ' + fair(top.p) + '. ' +
+    (robust.length ? '' : 'No contract clears the bar under both de-vig methods' + (one.length ? '; ' + one.length + ' clear it under one only.' : '.')) +
+    ' Built ' + esc(D.built) + '.';
+  const t1 = byTitle[0], t2 = byTitle[1];
+  const at600 = top.p * 6 - (1 - top.p);
+  const tiles = [
+    {k: t1 + ' wins the title', v: pct(D.rounds.title[t1]), s: 'fair ' + fair(D.rounds.title[t1]) + ' · Kalshi ' + quote(D.kalshi.title[t1])},
+    {k: t2 + ' wins the title', v: pct(D.rounds.title[t2]), s: 'fair ' + fair(D.rounds.title[t2]) + ' · Kalshi ' + quote(D.kalshi.title[t2])},
+    {k: top.a + ' vs ' + top.b + ' title game', v: pct(top.p), s: 'fair ' + fair(top.p) + ' · Kalshi ' + quote(top.kalshi) + ' · at +600: ' + sgn(at600, 0) + ' EV', hot: true},
+    {k: 'Futures that clear the bar', v: String(robust.length), s: 'of ' + D.edges.length + ' quoted · ' + one.length + ' clear one method only'},
+  ];
+  $('tiles').innerHTML = tiles.map(t => '<div class="tile"><div class="k">' + esc(t.k) + '</div><div class="v' + (t.hot ? ' hot' : '') + '">' + esc(t.v) +
+    '</div><div class="s">' + esc(t.s) + '</div></div>').join('');
+}
+
+function scaleRows(mk) {
+  if (mk === 'matchup') return D.matchups.map(m => ({label: m.a + ' vs ' + m.b, sub: lineText(m), p: m.p, alt: m.p_alt, q: m.kalshi}));
+  return D.teams.map(t => ({label: t.name, sub: t.seed ? 'No. ' + t.seed + ' seed · ' + t.qf : t.qf, p: D.rounds[mk][t.name], alt: D.rounds_alt[mk][t.name], q: D.kalshi[mk][t.name]}))
+    .sort((a, b) => b.p - a.p);
+}
+function lineText(m) { const fav = m.line >= 0 ? m.a : m.b; return fav + ' −' + Math.abs(m.line).toFixed(1); }
+
+function niceMax(v) { for (const c of [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1]) if (c >= v * 1.04) return c; return 1; }
+function tickStep(mx) { return mx <= 0.1 ? 0.02 : mx <= 0.2 ? 0.05 : mx <= 0.6 ? 0.1 : 0.2; }
+
+function drawScale() {
+  const svg = $('scale'), W = svg.clientWidth || 700, rows = scaleRows(state.mk), narrow = W < 560;
+  // narrow screens: the label and value sit on a line above a full-width scale
+  const L = narrow ? 6 : 190, R = narrow ? 10 : 120, top = 26, rh = narrow ? 58 : 46, H = top + rows.length * rh + 6;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H);
+  const mx = niceMax(Math.max(...rows.map(r => Math.max(r.p, r.alt ?? 0, r.q ? r.q.ask : 0))));
+  const x = v => L + (W - L - R) * Math.min(Math.max(v, 0), mx) / mx;
+  const st = tickStep(mx), parts = [], every = (W - L - R) / (mx / st) < 40 ? 2 : 1;
+  let n = 0;
+  for (let v = 0; v <= mx + 1e-9; v += st, n++) {
+    parts.push('<line x1="' + x(v) + '" x2="' + x(v) + '" y1="' + (top - 6) + '" y2="' + (H - 4) + '" stroke="' + (v === 0 ? 'var(--axis)' : 'var(--grid)') + '" stroke-width="1"/>');
+    if (n % every === 0) parts.push('<text class="t2" x="' + x(v) + '" y="' + (top - 12) + '" font-size="12" text-anchor="' + (narrow && v === 0 ? 'start' : 'middle') + '">' + Math.round(v * 100) + '%</text>');
+  }
+  rows.forEach((r, i) => {
+    const y = narrow ? top + i * rh + 40 : top + i * rh + rh / 2;
+    const rt = top + i * rh + 1;
+    parts.push('<rect class="hit" data-i="' + i + '" tabindex="0" x="0" y="' + rt + '" width="' + W + '" height="' + (rh - 2) + '" rx="6"/>');
+    if (narrow) {
+      parts.push('<text x="' + L + '" y="' + (rt + 18) + '" font-size="14" font-weight="500">' + esc(r.label) + '<tspan class="t2" font-size="12" font-weight="400" dx="8">' + esc(r.sub.split(' · ')[0]) + '</tspan></text>');
+    } else {
+      parts.push('<text x="4" y="' + (y - 3) + '" font-size="15" font-weight="500">' + esc(r.label) + '</text>');
+      parts.push('<text class="t2" x="4" y="' + (y + 13) + '" font-size="12">' + esc(r.sub) + '</text>');
+    }
+    if (r.q) {
+      const a = x(r.q.bid), b = Math.max(x(r.q.ask), a + 3);
+      parts.push('<rect x="' + a + '" y="' + (y - 5) + '" width="' + (b - a) + '" height="10" rx="4" fill="var(--kal)" pointer-events="none"/>');
+    }
+    if (r.alt != null) parts.push('<line x1="' + x(r.alt) + '" x2="' + x(r.p) + '" y1="' + y + '" y2="' + y + '" stroke="var(--mod)" stroke-width="2" pointer-events="none"/>');
+    parts.push('<circle cx="' + x(r.p) + '" cy="' + y + '" r="6.5" fill="var(--mod)" stroke="var(--card)" stroke-width="2" pointer-events="none"/>');
+    if (narrow) parts.push('<text x="' + (W - 4) + '" y="' + (rt + 18) + '" font-size="14" font-weight="600" text-anchor="end">' + pct(r.p) + '<tspan class="t2" font-size="12" font-weight="400" dx="6">' + fair(r.p) + '</tspan></text>');
+    else {
+      parts.push('<text x="' + (W - 4) + '" y="' + (y - 2) + '" font-size="15" font-weight="600" text-anchor="end">' + pct(r.p) + '</text>');
+      parts.push('<text class="t2" x="' + (W - 4) + '" y="' + (y + 14) + '" font-size="12" text-anchor="end">fair ' + fair(r.p) + '</text>');
+    }
+  });
+  svg.innerHTML = parts.join('');
+  for (const h of svg.querySelectorAll('.hit')) {
+    const r = rows[+h.dataset.i];
+    const show = e => tip(e, r.label, [
+      ['Model', pct(r.p) + ' (fair ' + fair(r.p) + ')'],
+      ['Other de-vig', pct(r.alt)],
+      ['Kalshi', quote(r.q)],
+      ['YES at the ask', r.q ? sgn(r.p / (r.q.ask + fee(r.q.ask)) - 1) + ' EV' : '—'],
+      ['NO at 1 − bid', r.q ? sgn((1 - r.p) / ((1 - r.q.bid) + fee(1 - r.q.bid)) - 1) + ' EV' : '—']]);
+    h.addEventListener('pointermove', show); h.addEventListener('focus', show);
+    h.addEventListener('pointerleave', hideTip); h.addEventListener('blur', hideTip);
+  }
+  $('scale-table').innerHTML = '<thead><tr><th class="name">' + (state.mk === 'matchup' ? 'Title game' : 'Team') + '</th><th class="n">Model</th><th class="n">Fair</th><th class="n">Other de-vig</th><th class="n">Kalshi</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td class="name">' + esc(r.label) + '</td><td class="n">' + pct(r.p) + '</td><td class="n">' + fair(r.p) + '</td><td class="n">' + pct(r.alt) + '</td><td class="n">' + quote(r.q) + '</td></tr>').join('') + '</tbody>';
+}
+
+function drawEdges() {
+  const svg = $('edges'), W = svg.clientWidth || 700, narrow = W < 560;
+  const rows = D.edges.filter(e => e.market === state.mk).sort((a, b) => b.ev - a.ev);
+  const L = narrow ? 10 : 250, R = narrow ? 14 : 80, top = 26, rh = narrow ? 50 : 34, H = top + Math.max(rows.length, 1) * rh + 8;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H);
+  if (!rows.length) { svg.innerHTML = '<text class="t2" x="4" y="40" font-size="14">No Kalshi quotes for this market.</text>'; $('edge-table').innerHTML = ''; return; }
+  const vals = rows.flatMap(r => [r.ev, r.ev_alt]).filter(v => v != null);
+  const lo = Math.max(-0.3, Math.min(-0.05, ...vals)), hi = Math.min(0.3, Math.max(0.06, ...vals));
+  const x = v => L + (W - L - R) * (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo);
+  const st = (hi - lo) > 0.3 ? 0.1 : 0.05, parts = [], every = (W - L - R) / ((hi - lo) / st) < 40 ? 2 : 1;
+  let n = 0;
+  for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st, n++) {
+    parts.push('<line x1="' + x(v) + '" x2="' + x(v) + '" y1="' + (top - 6) + '" y2="' + (H - 4) + '" stroke="' + (Math.abs(v) < 1e-9 ? 'var(--axis)' : 'var(--grid)') + '"/>');
+    if (n % every === 0 || Math.abs(v) < 1e-9) parts.push('<text class="t2" x="' + x(v) + '" y="' + (top - 12) + '" font-size="12" text-anchor="middle">' + (Math.abs(v) < 1e-9 ? '0' : sgn(v, 0)) + '</text>');
+  }
+  rows.forEach((r, i) => {
+    const rt = top + i * rh + 1, y = narrow ? rt + 34 : top + i * rh + rh / 2;
+    if (r.pick) parts.push('<rect x="0" y="' + rt + '" width="' + W + '" height="' + (rh - 2) + '" rx="6" fill="var(--wash)"/>');
+    parts.push('<rect class="hit" data-i="' + i + '" tabindex="0" x="0" y="' + rt + '" width="' + W + '" height="' + (rh - 2) + '" rx="6"/>');
+    const name = r.contract + ' ' + r.side.toUpperCase() + ' ' + cents(r.price);
+    parts.push('<text x="4" y="' + (narrow ? rt + 15 : y + 5) + '" font-size="' + (narrow ? 13 : 14) + '">' + esc(name) + '</text>');
+    if (r.ev_alt != null) {
+      parts.push('<line x1="' + x(r.ev_alt) + '" x2="' + x(r.ev) + '" y1="' + y + '" y2="' + y + '" stroke="var(--mod)" stroke-width="2" pointer-events="none"/>');
+      parts.push('<circle cx="' + x(r.ev_alt) + '" cy="' + y + '" r="5" fill="var(--card)" stroke="var(--mod)" stroke-width="2" pointer-events="none"/>');
+    }
+    parts.push('<circle cx="' + x(r.ev) + '" cy="' + y + '" r="6" fill="var(--mod)" stroke="var(--card)" stroke-width="2" pointer-events="none"/>');
+    for (const v of [r.ev, r.ev_alt]) if (v != null && (v > hi || v < lo)) parts.push('<text class="t2" x="' + (v > hi ? x(hi) + 9 : x(lo) - 9) + '" y="' + (y + 4) + '" font-size="12" text-anchor="middle">' + (v > hi ? '›' : '‹') + '</text>');
+    parts.push('<text x="' + (W - 4) + '" y="' + (narrow ? rt + 15 : y + 5) + '" font-size="14" font-weight="600" text-anchor="end">' + sgn(r.ev) + '</text>');
+  });
+  const bx = x(0.02);
+  parts.push('<line x1="' + bx + '" x2="' + bx + '" y1="' + (top - 4) + '" y2="' + (H - 4) + '" stroke="var(--ink)" stroke-width="1.5"/>');
+  parts.push('<text x="' + (bx + 4) + '" y="' + (top + 2) + '" font-size="12" font-weight="500">+2% bar</text>');
+  svg.innerHTML = parts.join('');
+  for (const h of svg.querySelectorAll('.hit')) {
+    const r = rows[+h.dataset.i];
+    const cost = r.price + fee(r.price);
+    const show = e => tip(e, r.contract + ' · ' + r.side.toUpperCase() + ' at ' + cents(r.price), [
+      ['Model', pct(r.model)], ['Other de-vig', pct(r.model_alt)], ['Cost with fee', (100 * cost).toFixed(1) + '¢'],
+      ['Edge', pts(r.edge)], ['EV', sgn(r.ev)], ['EV, other de-vig', sgn(r.ev_alt)], ['Contracts at price', r.depth == null ? '—' : Math.round(r.depth).toLocaleString()],
+      ['Status', r.pick ? 'clears the bar' : r.pick_one ? 'clears one method only' : 'below the bar']]);
+    h.addEventListener('pointermove', show); h.addEventListener('focus', show);
+    h.addEventListener('pointerleave', hideTip); h.addEventListener('blur', hideTip);
+  }
+  $('edge-table').innerHTML = '<thead><tr><th class="name">Contract</th><th>Side</th><th class="n">Price</th><th class="n">Model</th><th class="n">Edge</th><th class="n">EV</th><th class="n">EV, other de-vig</th><th class="n">Depth</th></tr></thead><tbody>' +
+    rows.map(r => '<tr' + (r.pick ? ' class="pick"' : '') + '><td class="name">' + esc(r.contract) + '</td><td>' + r.side.toUpperCase() + '</td><td class="n">' + cents(r.price) + '</td><td class="n">' + pct(r.model) + '</td><td class="n">' + pts(r.edge) +
+      '</td><td class="n">' + sgn(r.ev) + '</td><td class="n">' + sgn(r.ev_alt) + '</td><td class="n">' + (r.depth == null ? '—' : Math.round(r.depth).toLocaleString()) + '</td></tr>').join('') + '</tbody>';
+}
+
+const tipEl = $('tip');
+function tip(e, head, rows) {
+  tipEl.textContent = '';
+  const h = document.createElement('div'); h.className = 'h'; h.textContent = head; tipEl.append(h);
+  for (const [k, v] of rows) {
+    const r = document.createElement('div'); r.className = 'r';
+    const a = document.createElement('i'); a.textContent = k; const b = document.createElement('b'); b.textContent = v;
+    r.append(a, b); tipEl.append(r);
+  }
+  tipEl.style.display = 'block';
+  let px, py;
+  if (e.clientX != null && e.type !== 'focus') { px = e.clientX; py = e.clientY; }
+  else { const bb = e.target.getBoundingClientRect(); px = bb.left + bb.width / 2; py = bb.top + bb.height; }
+  const w = tipEl.offsetWidth, hh = tipEl.offsetHeight;
+  tipEl.style.left = Math.min(Math.max(8, px + 14), innerWidth - w - 8) + 'px';
+  tipEl.style.top = (py + hh + 24 > innerHeight ? py - hh - 12 : py + 16) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+
+let OPTS = [];
+function calcSetup() {
+  const groups = [['Title game happens (either team wins)', 'they meet for the title', D.matchups.map(m => ({id: 'm:' + m.a + '|' + m.b, label: m.a + ' vs ' + m.b, p: m.p, alt: m.p_alt}))],
+    ['Title game, and this team wins it', 'wins that title game', D.matchups.flatMap(m => [{id: 'w:' + m.a + '|' + m.b, label: m.a + ' beats ' + m.b, p: m.pa, alt: m.pa_alt}, {id: 'w:' + m.b + '|' + m.a, label: m.b + ' beats ' + m.a, p: m.pb, alt: m.pb_alt}]).sort((a, b) => b.p - a.p)],
+    ['Wins the title', 'wins the title', rank('title')], ['Reaches the title game', 'reaches the title game', rank('final')], ['Reaches a semifinal', 'reaches a semifinal', rank('semis')]];
+  function rank(r) { return D.teams.map(t => ({id: r + ':' + t.name, label: t.name, p: D.rounds[r][t.name], alt: D.rounds_alt[r][t.name]})).sort((a, b) => b.p - a.p); }
+  OPTS = groups.flatMap(([g, tag, os]) => os.map(o => ({...o, g: tag})));
+  $('calc-bet').innerHTML = groups.map(([g, tag, os]) => '<optgroup label="' + esc(g) + '">' + os.map(o => '<option value="' + esc(o.id) + '">' + esc(o.label) + ' · ' + pct(o.p) + '</option>').join('') + '</optgroup>').join('');
+  if (!state.bet || !OPTS.some(o => o.id === state.bet)) state.bet = 'm:' + D.matchups[0].a + '|' + D.matchups[0].b;
+  $('calc-bet').value = state.bet; $('calc-fmt').value = state.fmt; $('calc-price').value = state.price; $('calc-fee').checked = state.fee;
+  $('calc-bet').addEventListener('change', e => { state.bet = e.target.value; calc(); });
+  $('calc-fmt').addEventListener('change', e => { state.fmt = e.target.value; state.fee = state.fmt === 'cents'; $('calc-fee').checked = state.fee; calc(); });
+  $('calc-price').addEventListener('input', e => { state.price = e.target.value; calc(); });
+  $('calc-fee').addEventListener('change', e => { state.fee = e.target.checked; calc(); });
+  const top = D.matchups[0];
+  const chips = [
+    {t: top.a + ' vs ' + top.b + ' at +600', bet: 'm:' + top.a + '|' + top.b, fmt: 'us', price: '+600', fee: false},
+    {t: top.a + ' beats ' + top.b + ' at +600', bet: 'w:' + top.a + '|' + top.b, fmt: 'us', price: '+600', fee: false},
+    {t: top.b + ' beats ' + top.a + ' at +600', bet: 'w:' + top.b + '|' + top.a, fmt: 'us', price: '+600', fee: false}];
+  if (top.kalshi) chips.push({t: top.a + ' vs ' + top.b + ' on Kalshi at ' + cents(top.kalshi.ask), bet: 'm:' + top.a + '|' + top.b, fmt: 'cents', price: String(Math.round(100 * top.kalshi.ask)), fee: true});
+  $('chips').innerHTML = chips.map((c, i) => '<button type="button" data-i="' + i + '">' + esc(c.t) + '</button>').join('');
+  for (const b of $('chips').querySelectorAll('button')) b.addEventListener('click', () => {
+    const c = chips[+b.dataset.i]; Object.assign(state, {bet: c.bet, fmt: c.fmt, price: c.price, fee: c.fee});
+    $('calc-bet').value = c.bet; $('calc-fmt').value = c.fmt; $('calc-price').value = c.price; $('calc-fee').checked = c.fee; calc();
+  });
+}
+
+function parsePrice(fmt, s) {
+  const v = parseFloat(String(s).replace(/[−–]/g, '-').replace(/[^0-9.+-]/g, ''));
+  if (!isFinite(v)) return null;
+  if (fmt === 'us') { if (Math.abs(v) < 100) return null; return {implied: v > 0 ? 100 / (v + 100) : -v / (-v + 100), payout: v > 0 ? v / 100 : 100 / -v}; }
+  if (fmt === 'dec') { if (v <= 1) return null; return {implied: 1 / v, payout: v - 1}; }
+  const c = v >= 1 ? v / 100 : v;
+  if (!(c > 0 && c < 1)) return null;
+  const cost = c + (state.fee ? fee(c) : 0);
+  return {implied: cost, payout: (1 - cost) / cost, cents: c};
+}
+
+function calc() {
+  const o = OPTS.find(x => x.id === state.bet), pr = parsePrice(state.fmt, state.price), out = $('calc-out');
+  if (!o) { out.textContent = ''; return; }
+  if (!pr) { out.innerHTML = '<div class="verdict">Type a price: +600 or −150 for American odds, 35 for 35¢ on Kalshi, 7.0 for decimal odds.</div>'; return; }
+  const ev = o.p * pr.payout - (1 - o.p), evA = o.alt == null ? null : o.alt * pr.payout - (1 - o.alt);
+  const edge = o.p - pr.implied, edgeA = o.alt == null ? null : o.alt - pr.implied;
+  const clears = (e, d) => e != null && e >= 0.02 && d >= 0.015;
+  const verdict = clears(ev, edge) && clears(evA, edgeA) ? 'Clears the bar under both de-vig methods.'
+    : ev > 0 && evA > 0 ? (clears(ev, edge) || clears(evA, edgeA) ? 'Positive under both methods; clears the bar under one.' : 'Positive under both methods, but below the +2% and 1.5-point bar.')
+    : ev > 0 || evA > 0 ? 'Positive under one method only: inside the model’s own uncertainty.'
+    : 'No edge: this price is worse than fair.';
+  out.innerHTML = '<div class="k" style="color:var(--ink2);font-size:14px">Expected return per $1 risked</div>' +
+    '<div class="big ' + (ev >= 0 ? 'pos' : 'neg') + '">' + sgn(ev) + '</div><div class="verdict">' + esc(verdict) + '</div><dl>' +
+    '<dt>Outcome</dt><dd>' + esc(o.label) + ' <span style="color:var(--ink2)">· ' + esc(o.g) + '</span></dd>' +
+    '<dt>Model chance</dt><dd>' + pct(o.p) + ' · other de-vig ' + pct(o.alt) + '</dd>' +
+    '<dt>Fair price</dt><dd>' + fair(o.p) + ' · ' + (100 * o.p).toFixed(1) + '¢</dd>' +
+    '<dt>Your price implies</dt><dd>' + pct(pr.implied) + (state.fmt === 'cents' && state.fee ? ' with the fee' : '') + '</dd>' +
+    '<dt>Edge</dt><dd>' + pts(edge) + ' · other de-vig ' + pts(edgeA) + '</dd>' +
+    '<dt>EV, other de-vig</dt><dd>' + sgn(evA) + '</dd></dl>';
+}
+
+function dark() { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); }
+const RAMP_L = ['#eef5fe', '#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0', '#2370cd', '#1b64be', '#1757ac', '#0f4a96', '#0e3d7e'];
+const RAMP_D = ['#1f2228', '#172a45', '#17304f', '#0e3d7e', '#0f4a96', '#1757ac', '#1b64be', '#2370cd', '#257de0', '#338ced', '#519ced', '#6aabf1', '#84b9f3', '#9dc8f7'];
+function inkOn(hex) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; return l > 0.32 ? '#0b0b0b' : '#ffffff'; }
+function grid() {
+  const topT = D.teams.filter(t => t.half === 0).sort((a, b) => D.rounds.final[b.name] - D.rounds.final[a.name]);
+  const botT = D.teams.filter(t => t.half === 1).sort((a, b) => D.rounds.final[b.name] - D.rounds.final[a.name]);
+  const mx = Math.max(...D.matchups.map(m => m.p)), ramp = dark() ? RAMP_D : RAMP_L;
+  let h = '<div class="hd" role="columnheader"></div>' + botT.map(t => '<div class="hd" role="columnheader">' + esc(t.name) + '</div>').join('');
+  for (const r of topT) {
+    h += '<div class="hd" role="rowheader">' + esc(r.name) + '</div>';
+    for (const c of botT) {
+      const m = D.matchups.find(m => m.a === r.name && m.b === c.name) || D.matchups.find(m => m.b === r.name && m.a === c.name);
+      if (!m) { h += '<div class="cell" role="cell"></div>'; continue; }
+      const bg = ramp[Math.min(ramp.length - 1, Math.round(Math.sqrt(m.p / mx) * (ramp.length - 1)))];
+      h += '<div class="cell" role="cell" style="background:' + bg + ';color:' + inkOn(bg) + '"><b>' + pct(m.p) + '</b><span>Kalshi ' + quote(m.kalshi) + '</span><span>' + esc(lineText(m)) + '</span></div>';
+    }
+  }
+  const g = $('grid'); g.style.gridTemplateColumns = 'minmax(64px,.8fr) repeat(' + botT.length + ',minmax(0,1fr))'; g.innerHTML = h;
+}
+
+function qfTable() {
+  const books = [...new Set(D.qf.flatMap(q => Object.keys(q.books)))].sort();
+  $('qf-table').innerHTML = '<thead><tr><th class="name">Game</th><th>Line</th>' + books.map(b => '<th class="n">' + esc(b) + '</th>').join('') + '<th class="n">Combined</th><th class="n">Kalshi</th></tr></thead><tbody>' +
+    D.qf.map(q => { const fav = q.line >= 0 ? q.team : q.opponent;
+      return '<tr><td class="name">' + esc(q.game) + '<br><span style="color:var(--ink2)">' + esc(q.team) + ' vs ' + esc(q.opponent) + '</span></td><td>' + esc(fav) + ' −' + Math.abs(q.line) + '</td>' +
+        books.map(b => '<td class="n">' + (q.books[b] == null ? '—' : pct(q.books[b])) + '</td>').join('') + '<td class="n"><b>' + pct(q.p) + '</b></td><td class="n">' + quote(q.kalshi) + '</td></tr>'; }).join('') +
+    '</tbody><caption style="caption-side:bottom;text-align:left;color:var(--ink2);font-size:13px;padding-top:8px">Chances are for the first team named. A game with no moneyline uses the consensus spread through the moneyline curve.</caption>';
+}
+
+function bowls() {
+  const rows = D.bowls;
+  if (!rows.length) { $('bowl-table').innerHTML = '<tbody><tr><td>No open contracts with depth right now.</td></tr></tbody>'; return; }
+  $('bowl-table').innerHTML = '<thead><tr><th>Kickoff (ET)</th><th>Game</th><th>Bet</th><th class="n">Price</th><th class="n">Model</th><th class="n">Edge</th><th class="n">EV</th><th class="n">Depth</th><th>Status</th></tr></thead><tbody>' +
+    rows.map(r => '<tr' + (r.pick ? ' class="pick"' : '') + '><td>' + esc(r.kickoff) + '</td><td>' + esc(r.game) + '</td><td>' + esc(r.bet) + '</td><td class="n">' + cents(r.price) + '</td><td class="n">' + pct(r.model) +
+      '</td><td class="n">' + pts(r.edge) + '</td><td class="n">' + sgn(r.ev) + '</td><td class="n">' + Math.round(r.depth).toLocaleString() + '</td><td>' + (r.pick ? '<span class="tag">clears the bar</span>' : 'below the bar') + '</td></tr>').join('') + '</tbody>';
+}
+
+function posted() {
+  const rows = D.posted, done = rows.filter(r => r.result !== 'pending');
+  const w = done.filter(r => r.result === 'win').length, l = done.length - w, u = done.reduce((s, r) => s + (r.units || 0), 0);
+  $('posted-sub').textContent = rows.length ? 'Frozen when posted and graded on final scores, 1 unit per pick. Settled: ' + w + '–' + l + ', ' + (u >= 0 ? '+' : '−') + Math.abs(u).toFixed(2) + ' units. Pending: ' + (rows.length - done.length) + '.' : 'No picks posted yet.';
+  $('posted-table').innerHTML = rows.length ? '<thead><tr><th>Date</th><th>Game</th><th>Bet</th><th class="n">Price</th><th class="n">Model</th><th class="n">EV</th><th>Result</th><th class="n">Units</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + esc(r.kickoff) + '</td><td>' + esc(r.game) + '</td><td>' + esc(r.bet) + '</td><td class="n">' + cents(r.price) + '</td><td class="n">' + pct(r.model) + '</td><td class="n">' + sgn(r.ev) + '</td><td>' +
+      (r.result === 'win' ? '<span class="won">✓ Won</span>' : r.result === 'loss' ? '<span class="lost">✕ Lost</span>' : 'Pending') + '</td><td class="n">' + (r.units == null ? '' : (r.units >= 0 ? '+' : '−') + Math.abs(r.units).toFixed(2)) + '</td></tr>').join('') + '</tbody>' : '';
+}
+
+function notes() {
+  const c = D.checks;
+  const items = [
+    ['Quarterfinals.', ' Each book’s moneyline with its margin removed, combined by averaging log-odds. Tested on 2022–2026 closing lines, that combination scored at least as well as any single book. A game with no moneyline uses the consensus spread.'],
+    ['Later rounds.', ' A neutral-site line from market ratings (one number per team fit to every 2026 FBS closing spread, each quarterfinal pair anchored to its own line), blended with SP+ at ' + Math.round(100 * c.alpha) + '% market. Refit week by week, those ratings landed within ' + c.line_rmse + ' points of the next week’s closing spreads (' + c.n + ' games, bias ' + c.bias + ').'],
+    ['Line to chance.', ' A curve fit to the books’ own moneylines against their spreads, 2022–2026: a 7-point favorite wins ' + pct(1 / (1 + Math.exp(-c.k * 7)), 0) + '.'],
+    ['Uncertainty.', ' ' + D.sims.toLocaleString() + ' simulated brackets, each drawing every team’s rating error once. The de-vig method alone moves title odds by a few points, so a futures pick has to clear the bar under both methods.'],
+    ['Fees.', ' Kalshi’s taker fee is 0.07 × p × (1 − p) per contract and is included in every EV on this page except sportsbook prices typed into the calculator.']];
+  $('notes').innerHTML = items.map(([b, t]) => '<li><b>' + esc(b) + '</b>' + esc(t) + '</li>').join('');
+  $('foot').textContent = 'Built ' + D.built + ' from cfbmodel (cfb bracket). Paper trading record; prices move.';
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

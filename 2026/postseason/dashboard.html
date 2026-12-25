@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playoff odds and edges</title>
+<meta name="claude:search" content="A college football playoff odds board: the model's fair chances for every team and title-game matchup set against Kalshi's bid and ask, with the edge on every contract. Pick a market, hover rows for details, and price any bet in the calculator. Looks like a precision instrument: long horizontal scales on aluminium with an orange pointer. Also a futures board, fair-odds sheet or betting edge tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#ffffff,#1c1d20);--ink:light-dark(#111214,#eeeff1);--ink2:light-dark(#5c5f66,#9a9ca3);--grid:light-dark(#e3e4e7,#2a2c31);--axis:light-dark(#b9bbc0,#474a50);--kal:light-dark(#257de0,#338ced);--mod:light-dark(#ff4f00,#ff5a1f);--wash:light-dark(rgba(255,79,0,.09),rgba(255,90,31,.16));--ring:light-dark(rgba(11,11,11,.10),rgba(255,255,255,.10));--good:light-dark(#006c10,#53c556);--bad:light-dark(#c62f30,#eb6263);--band:#111214;--bandink:#f3f4f6;--bandink2:#a4a7ae}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header{background:var(--band);color:var(--bandink);padding:28px 0 22px}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;font-weight:600;margin:0 0 10px;letter-spacing:-.01em;max-width:22ch}
+.lede{color:var(--bandink2);margin:0;max-width:70ch}
+.lede b{color:var(--bandink);font-weight:500}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:22px;background:#2a2c31;border-radius:10px;overflow:hidden}
+.tile{background:var(--band);padding:14px 16px}
+.tile .k{color:var(--bandink2);font-size:13px}
+.tile .v{font-size:clamp(26px,3vw,34px);font-weight:600;line-height:1.1;margin:4px 0 2px}
+.tile .v.hot{color:#ff6a26}
+.tile .s{color:var(--bandink2);font-size:13px}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ring)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0}
+.filters .lab{color:var(--ink2);font-size:14px;margin-right:4px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--card);border-radius:10px;padding:4px;box-shadow:0 0 0 1px var(--ring)}
+.seg button{font:inherit;font-size:15px;min-height:40px;padding:0 14px;border:0;border-radius:7px;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.seg button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--mod);outline-offset:2px}
+main{padding:18px 0 40px}
+.card{background:var(--card);border-radius:12px;box-shadow:0 0 0 1px var(--ring);padding:18px clamp(14px,2.4vw,24px);margin-bottom:18px}
+h2{font-size:21px;line-height:1.2;font-weight:600;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 12px;max-width:80ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);margin:0 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.key-dot{width:12px;height:12px;border-radius:50%;background:var(--mod);display:inline-block}
+.key-ring{width:12px;height:12px;border-radius:50%;border:2px solid var(--mod);display:inline-block}
+.key-band{width:22px;height:10px;border-radius:4px;background:var(--kal);display:inline-block}
+.key-whisk{width:22px;height:2px;background:var(--mod);display:inline-block}
+svg{display:block;width:100%;overflow:visible}
+svg text{font-family:Geist,system-ui,sans-serif;fill:var(--ink)}
+svg .t2{fill:var(--ink2)}
+.hit{fill:transparent;cursor:default}
+.hit:hover,.hit:focus{fill:var(--wash);outline:none}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--ring),0 6px 24px rgba(0,0,0,.18);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;max-width:300px;display:none}
+#tip .h{font-weight:600;margin-bottom:4px}
+#tip .r{display:flex;gap:10px;justify-content:space-between}
+#tip .r b{font-weight:600;font-variant-numeric:tabular-nums}
+#tip .r i{font-style:normal;color:var(--ink2)}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--ink2);font-size:14px;min-height:32px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-weight:500;color:var(--ink2);border-bottom:1px solid var(--axis);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--grid);padding:7px 8px;font-variant-numeric:tabular-nums;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.pick td{background:var(--wash)}
+.two{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:700px){.calc{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:14px;color:var(--ink2);margin:0 0 4px}
+select,input[type=text]{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--axis);background:var(--card);color:var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.check{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:44px;color:var(--ink)}
+.check input{width:20px;height:20px;accent-color:var(--mod)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chips button{font:inherit;font-size:14px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--axis);background:transparent;color:var(--ink);cursor:pointer}
+.out{background:var(--bg);border-radius:10px;padding:16px}
+.out .big{font-size:clamp(34px,5vw,46px);font-weight:600;line-height:1.05}
+.out .big.pos{color:var(--good)}.out .big.neg{color:var(--bad)}
+.out .verdict{margin:6px 0 12px;font-weight:500}
+.out dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+.out dt{color:var(--ink2)}.out dd{margin:0;font-variant-numeric:tabular-nums}
+.grid{display:grid;gap:3px;font-size:14px}
+.grid .hd{color:var(--ink2);padding:6px 4px;align-self:end}
+.grid .cell{border-radius:6px;padding:10px 8px;min-height:74px}
+.grid .cell b{display:block;font-size:20px;font-weight:600;line-height:1.1}
+.grid .cell span{display:block;font-size:13px;opacity:.86}
+.tag{font-size:12px;border-radius:5px;padding:1px 6px;background:var(--mod);color:#fff;white-space:nowrap}
+.won{color:var(--good)}.lost{color:var(--bad)}
+.notes li{margin-bottom:6px}
+.notes{color:var(--ink2);font-size:15px}
+.notes b{color:var(--ink);font-weight:500}
+footer{color:var(--ink2);font-size:13px;padding:0 0 30px}
+@media(max-width:600px){table{font-size:13px}.scroll .name{position:sticky;inset-inline-start:0;width:36vw;background:var(--card)}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2)}.stack td:empty{display:none}}
+@media(max-width:600px){.filters .lab{display:none}.seg{flex-wrap:nowrap;width:100%}.seg button{flex:1 1 auto;font-size:14px;padding:0 6px}}
+@media(prefers-reduced-motion:no-preference){.seg button{transition:background .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1 id="headline">College Football Playoff odds and edges</h1>
+    <p class="lede" id="lede">The model's fair chance for every team and title game, set against Kalshi's prices.</p>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</header>
+<div class="bar">
+  <div class="wrap filters" role="group" aria-label="Market">
+    <span class="lab">Market</span>
+    <div class="seg" id="seg">
+      <button type="button" id="mk-semis" data-mk="semis" aria-pressed="false">Semifinal</button>
+      <button type="button" id="mk-final" data-mk="final" aria-pressed="false">Title game</button>
+      <button type="button" id="mk-title" data-mk="title" aria-pressed="true">Title</button>
+      <button type="button" id="mk-matchup" data-mk="matchup" aria-pressed="false">Exact matchup</button>
+    </div>
+  </div>
+</div>
+<main class="wrap">
+  <section class="card" id="scale-card">
+    <h2 id="scale-h">Who wins the title</h2>
+    <p class="sub" id="scale-sub">The orange pointer is the model's fair chance, and its whisker runs to the other de-vig method's answer. The blue band is Kalshi's bid to ask. A pointer to the right of the band means the YES side is cheap; to the left, the NO side.</p>
+    <div class="legend"><span><i class="key-dot"></i>Model, fair chance</span><span><i class="key-whisk"></i>Other de-vig method</span><span><i class="key-band"></i>Kalshi bid–ask</span></div>
+    <svg id="scale" role="img" aria-labelledby="scale-h"></svg>
+    <details><summary>Table view</summary><div class="scroll"><table id="scale-table"></table></div></details>
+  </section>
+
+  <section class="card" id="edge-card">
+    <h2 id="edge-h">Edge on every Kalshi contract</h2>
+    <p class="sub">Expected return per $1 on the better side of each contract, after Kalshi's taker fee. A pick needs +2% EV, 1.5 points of edge and 50 contracts at the price, under <b>both</b> de-vig methods: the filled dot and the ring both have to clear the line.</p>
+    <div class="legend"><span><i class="key-dot"></i>Additive de-vig (used)</span><span><i class="key-ring"></i>Multiplicative de-vig</span></div>
+    <svg id="edges" role="img" aria-labelledby="edge-h"></svg>
+    <details><summary>Table view</summary><div class="scroll"><table id="edge-table"></table></div></details>
+  </section>
+
+  <section class="card" id="calc-card">
+    <h2>Price any bet</h2>
+    <p class="sub">Pick an outcome and type the price you are offered, from a sportsbook or from Kalshi. The page compares it with the model's fair chance under both de-vig methods.</p>
+    <div class="calc">
+      <div>
+        <label for="calc-bet">Outcome</label>
+        <select id="calc-bet"></select>
+        <div class="row">
+          <div><label for="calc-fmt">Price as</label>
+            <select id="calc-fmt"><option value="us">American odds</option><option value="cents">Kalshi price (¢)</option><option value="dec">Decimal odds</option></select></div>
+          <div><label for="calc-price">Price</label><input type="text" id="calc-price" inputmode="text" autocomplete="off" value="+600"></div>
+        </div>
+        <label class="check" for="calc-fee"><input type="checkbox" id="calc-fee"> Include Kalshi's taker fee</label>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="out" id="calc-out" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2 id="grid-h">Every possible title game</h2>
+      <p class="sub">Chance each pairing meets on Jan 25 in Las Vegas, with Kalshi's bid–ask and the model's neutral-site line. Rows come from the Peach/Rose half and columns from the Cotton/Fiesta half; the two halves only meet in the final.</p>
+      <div class="grid" id="grid" role="table" aria-labelledby="grid-h"></div>
+    </section>
+    <section class="card">
+      <h2>Quarterfinals</h2>
+      <p class="sub">Each book's moneyline with its margin removed, the combined price the simulation uses, and Kalshi's game market beside it as a second venue.</p>
+      <div class="scroll"><table id="qf-table"></table></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Bowl contracts on Kalshi right now</h2>
+    <p class="sub" id="bowl-sub">The best side of every open bowl and playoff game contract with at least 50 contracts at the price, ranked by expected return. Highlighted rows clear the bar.</p>
+    <div class="scroll"><table id="bowl-table" class="stack"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Posted Kalshi picks</h2>
+    <p class="sub" id="posted-sub"></p>
+    <div class="scroll"><table id="posted-table" class="stack"></table></div>
+  </section>
+
+  <section class="card notes">
+    <h2>How the numbers are made</h2>
+    <ul id="notes"></ul>
+  </section>
+</main>
+<footer class="wrap" id="foot"></footer>
+<div id="tip" role="tooltip"></div>
+<script>
+{
+const D = {"built":"Thu Dec 24, 2026, 11:18 PM ET","sims":200000,"method":{"main":"additive","alt":"multiplicative"},"checks":{"line_rmse":4.26,"n":503,"bias":-0.01,"k":0.1165,"alpha":0.956},"semis_labels":["Orange Bowl (Jan 14)","Sugar Bowl (Jan 15)"],"teams":[{"name":"BYU","seed":8,"half":0,"qf":"Peach Bowl","rating":14.03,"sp":20.2},{"name":"Georgia","seed":1,"half":0,"qf":"Peach Bowl","rating":31.28,"sp":35.7},{"name":"Iowa","seed":11,"half":1,"qf":"Cotton Bowl","rating":15.84,"sp":20.1},{"name":"Miami","seed":7,"half":1,"qf":"Fiesta Bowl","rating":20.75,"sp":26.4},{"name":"Notre Dame","seed":3,"half":1,"qf":"Cotton Bowl","rating":25.84,"sp":25.6},{"name":"Texas","seed":5,"half":0,"qf":"Rose Bowl","rating":19.52,"sp":25.3},{"name":"Utah","seed":2,"half":1,"qf":"Fiesta Bowl","rating":19.75,"sp":24.4},{"name":"Wake Forest","seed":4,"half":0,"qf":"Rose Bowl","rating":16.52,"sp":25.7}],"rounds":{"semis":{"BYU":0.1204,"Georgia":0.8796,"Iowa":0.2295,"Miami":0.5301,"Notre Dame":0.7705,"Texas":0.6039,"Utah":0.4699,"Wake Forest":0.3961},"final":{"BYU":0.0462,"Georgia":0.7072,"Iowa":0.0862,"Miami":0.2285,"Notre Dame":0.4943,"Texas":0.1613,"Utah":0.191,"Wake Forest":0.0852},"title":{"BYU":0.0132,"Georgia":0.5038,"Iowa":0.0205,"Miami":0.0783,"Notre Dame":0.2248,"Texas":0.0688,"Utah":0.0605,"Wake Forest":0.0302}},"rounds_alt":{"semis":{"BYU":0.1357,"Georgia":0.8643,"Iowa":0.2404,"Miami":0.5284,"Notre Dame":0.7596,"Texas":0.5999,"Utah":0.4716,"Wake Forest":0.4001},"final":{"BYU":0.0528,"Georgia":0.6843,"Iowa":0.0921,"Miami":0.2308,"Notre Dame":0.4818,"Texas":0.1701,"Utah":0.1953,"Wake Forest":0.0928},"title":{"BYU":0.0157,"Georgia":0.4825,"Iowa":0.0234,"Miami":0.0825,"Notre Dame":0.2239,"Texas":0.0736,"Utah":0.0648,"Wake Forest":0.0336}},"kalshi":{"semis":{"BYU":{"bid":0.13,"ask":0.14,"bid_size":426.0,"ask_size":2920.0},"Georgia":{"bid":0.87,"ask":0.88,"bid_size":2849.0,"ask_size":20113.0},"Iowa":{"bid":0.23,"ask":0.24,"bid_size":7876.0,"ask_size":1602.0},"Miami":{"bid":0.51,"ask":0.52,"bid_size":41.0,"ask_size":60.0},"Notre Dame":{"bid":0.76,"ask":0.77,"bid_size":897.0,"ask_size":10871.0},"Texas":{"bid":0.6,"ask":0.61,"bid_size":3835.0,"ask_size":10094.0},"Utah":{"bid":0.48,"ask":0.49,"bid_size":29.0,"ask_size":1712.0},"Wake Forest":{"bid":0.39,"ask":0.4,"bid_size":231.0,"ask_size":9450.0}},"final":{"BYU":{"bid":0.04,"ask":0.05,"bid_size":4598.0,"ask_size":766.0},"Georgia":{"bid":0.67,"ask":0.68,"bid_size":1408.0,"ask_size":5124.0},"Iowa":{"bid":0.1,"ask":0.11,"bid_size":1761.0,"ask_size":2695.0},"Miami":{"bid":0.22,"ask":0.23,"bid_size":8178.0,"ask_size":651.0},"Notre Dame":{"bid":0.5,"ask":0.51,"bid_size":5565.0,"ask_size":1118.0},"Texas":{"bid":0.2,"ask":0.21,"bid_size":985.0,"ask_size":9858.0},"Utah":{"bid":0.16,"ask":0.17,"bid_size":265.0,"ask_size":179.0},"Wake Forest":{"bid":0.09,"ask":0.11,"bid_size":3518.0,"ask_size":2460.0}},"title":{"BYU":{"bid":0.01,"ask":0.02,"bid_size":512216.0,"ask_size":2809020.0},"Georgia":{"bid":0.48,"ask":0.49,"bid_size":153032.0,"ask_size":200874.0},"Iowa":{"bid":0.02,"ask":0.03,"bid_size":828098.0,"ask_size":2451484.0},"Miami":{"bid":0.07,"ask":0.08,"bid_size":212506.0,"ask_size":1274136.0},"Notre Dame":{"bid":0.21,"ask":0.22,"bid_size":188029.0,"ask_size":2836708.0},"Texas":{"bid":0.09,"ask":0.1,"bid_size":218797.0,"ask_size":1124603.0},"Utah":{"bid":0.04,"ask":0.05,"bid_size":354850.0,"ask_size":903931.0},"Wake Forest":{"bid":0.04,"ask":0.05,"bid_size":309815.0,"ask_size":1596233.0}}},"matchups":[{"a":"Georgia","b":"Notre Dame","p":0.3492,"pa":0.2249,"pb":0.1243,"p_alt":0.3294,"pa_alt":0.2101,"pb_alt":0.1193,"line":5.7,"kalshi":{"bid":0.35,"ask":0.36,"bid_size":561.0,"ask_size":514.0}},{"a":"Georgia","b":"Miami","p":0.1613,"pa":0.1217,"pb":0.0396,"p_alt":0.1577,"pa_alt":0.117,"pb_alt":0.0406,"line":10.5,"kalshi":{"bid":0.14,"ask":0.16,"bid_size":47.0,"ask_size":527.0}},{"a":"Georgia","b":"Utah","p":0.1356,"pa":0.1058,"pb":0.0298,"p_alt":0.1343,"pa_alt":0.1032,"pb_alt":0.0311,"line":11.5,"kalshi":{"bid":0.11,"ask":0.12,"bid_size":16.0,"ask_size":987.0}},{"a":"Texas","b":"Notre Dame","p":0.0804,"pa":0.0276,"pb":0.0528,"p_alt":0.0824,"pa_alt":0.0288,"pb_alt":0.0536,"line":-6.0,"kalshi":{"bid":0.09,"ask":0.1,"bid_size":480.0,"ask_size":4.0}},{"a":"Georgia","b":"Iowa","p":0.0612,"pa":0.0514,"pb":0.0097,"p_alt":0.0629,"pa_alt":0.0522,"pb_alt":0.0108,"line":15.5,"kalshi":{"bid":0.06,"ask":0.07,"bid_size":2160.0,"ask_size":2.0}},{"a":"Wake Forest","b":"Notre Dame","p":0.042,"pa":0.012,"pb":0.03,"p_alt":0.0446,"pa_alt":0.0131,"pb_alt":0.0315,"line":-8.9,"kalshi":{"bid":0.04,"ask":0.05,"bid_size":3500.0,"ask_size":1093.0}},{"a":"Texas","b":"Miami","p":0.0371,"pa":0.0177,"pb":0.0194,"p_alt":0.0395,"pa_alt":0.0189,"pb_alt":0.0205,"line":-1.2,"kalshi":{"bid":0.04,"ask":0.05,"bid_size":3520.0,"ask_size":3558.0}},{"a":"Texas","b":"Utah","p":0.0301,"pa":0.015,"pb":0.0151,"p_alt":0.0324,"pa_alt":0.0162,"pb_alt":0.0163,"line":-0.2,"kalshi":{"bid":0.03,"ask":0.04,"bid_size":3510.0,"ask_size":3468.0}},{"a":"BYU","b":"Notre Dame","p":0.0227,"pa":0.005,"pb":0.0177,"p_alt":0.0253,"pa_alt":0.0058,"pb_alt":0.0195,"line":-11.5,"kalshi":{"bid":0.01,"ask":0.02,"bid_size":3500.0,"ask_size":8.0}},{"a":"Wake Forest","b":"Miami","p":0.0194,"pa":0.0075,"pb":0.0119,"p_alt":0.0215,"pa_alt":0.0084,"pb_alt":0.0131,"line":-4.1,"kalshi":{"bid":0.02,"ask":0.03,"bid_size":33.0,"ask_size":4803.0}},{"a":"Wake Forest","b":"Utah","p":0.0164,"pa":0.0067,"pb":0.0097,"p_alt":0.0182,"pa_alt":0.0075,"pb_alt":0.0107,"line":-3.0,"kalshi":{"bid":0.01,"ask":0.02,"bid_size":3506.0,"ask_size":4440.0}},{"a":"Texas","b":"Iowa","p":0.0137,"pa":0.0085,"pb":0.0052,"p_alt":0.0158,"pa_alt":0.0097,"pb_alt":0.0061,"line":3.8,"kalshi":{"bid":0.01,"ask":0.02,"bid_size":3500.0,"ask_size":11.0}},{"a":"BYU","b":"Miami","p":0.0107,"pa":0.0034,"pb":0.0073,"p_alt":0.0122,"pa_alt":0.004,"pb_alt":0.0083,"line":-6.7,"kalshi":{"bid":0.0,"ask":0.01,"bid_size":0.0,"ask_size":2225.0}},{"a":"BYU","b":"Utah","p":0.0089,"pa":0.003,"pb":0.0059,"p_alt":0.0104,"pa_alt":0.0036,"pb_alt":0.0067,"line":-5.6,"kalshi":{"bid":0.0,"ask":0.01,"bid_size":0.0,"ask_size":561.0}},{"a":"Wake Forest","b":"Iowa","p":0.0074,"pa":0.0039,"pb":0.0034,"p_alt":0.0085,"pa_alt":0.0046,"pb_alt":0.0039,"line":0.9,"kalshi":{"bid":0.0,"ask":0.01,"bid_size":0.0,"ask_size":1534.0}},{"a":"BYU","b":"Iowa","p":0.0039,"pa":0.0018,"pb":0.0021,"p_alt":0.0049,"pa_alt":0.0023,"pb_alt":0.0026,"line":-1.7,"kalshi":{"bid":0.0,"ask":0.01,"bid_size":0.0,"ask_size":858.0}}],"edges":[{"market":"final","contract":"BYU","side":"no","price":0.96,"depth":4598.0,"model":0.9538,"edge":-0.0089,"ev":-0.0093,"model_alt":null,"ev_alt":null,"pick":false,"pick_one":false,"ticker":"KXNCAAFFINALIST-27-BYU"},{"market":"final","contract":"Wake Forest","side":"no","price":0.91,"depth":3518.0,"model":0.9148,"edge":-0.001,"ev":-0.001,"model_alt":0.9072,"ev_alt":-0.0093,"pick":false,"pick_one":false,"ticker":"KXNCAAFFINALIST-27-WAKE"},{"market":"final","contract":"Iowa","side":"no","price":0.9,"depth":1761.0,"model":0.9138,"edge":0.0075,"ev":0.0082,"model_alt":0.9079,"ev_alt":0.0017,"pick":false,"pick_one":false,"ticker":"KXNCAAFFINALIST-27-IOWA"},{"market":"final","contract":"Texas","side":"no","price":0.8,"depth":985.0,"model":0.8387,"edge":0.0275,"ev":0.0339,"model_alt":0.8299,"ev_alt":0.0231,"pick":true,"pick_one":true,"ticker":"KXNCAAFFINALIST-27-TEX"},{"market":"final","contract":"Miami","side":"no","price":0.78,"depth":8178.0,"model":0.7715,"edge":-0.0205,"ev":-0.0259,"model_alt":0.7692,"ev_alt":-0.0288,"pick":false,"pick_one":false,"ticker":"KXNCAAFFINALIST-27-MIA"},{"market":"final","contract":"Georgia","side":"yes","price":0.68,"depth":5124.0,"model":0.7072,"edge":0.012,"ev":0.0172,"model_alt":0.6843,"ev_alt":-0.0157,"pick":false,"pick_one":false,"ticker":"KXNCAAFFINALIST-27-UGA"},{"market":"final","contract":"Notre Dame","side":"no","price":0.5,"depth":5565.0,"model":0.5057,"edge":-0.0118,"ev":-0.0228,"model_alt":0.5182,"ev_alt":0.0014,"pick":false,"pick_one":false,"ticker":"KXNCAAFFINALIST-27-ND"},{"market":"final","contract":"Utah","side":"yes","price":0.17,"depth":179.0,"model":0.191,"edge":0.0111,"ev":0.0619,"model_alt":0.1953,"ev_alt":0.0856,"pick":false,"pick_one":false,"ticker":"KXNCAAFFINALIST-27-UTAH"},{"market":"matchup","contract":"Texas vs Iowa","side":"no","price":0.99,"depth":3500.0,"model":0.9863,"edge":-0.0044,"ev":-0.0045,"model_alt":0.9842,"ev_alt":-0.0065,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-TEXIOWA"},{"market":"matchup","contract":"Wake Forest vs Utah","side":"no","price":0.99,"depth":3506.0,"model":0.9836,"edge":-0.0071,"ev":-0.0072,"model_alt":0.9818,"ev_alt":-0.009,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-WAKEUTAH"},{"market":"matchup","contract":"Wake Forest vs Miami","side":"no","price":0.98,"depth":33.0,"model":0.9806,"edge":-0.0008,"ev":-0.0008,"model_alt":0.9785,"ev_alt":-0.0029,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-WAKEMIA"},{"market":"matchup","contract":"Texas vs Utah","side":"no","price":0.97,"depth":3510.0,"model":0.9699,"edge":-0.0021,"ev":-0.0022,"model_alt":0.9676,"ev_alt":-0.0046,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-TEXUTAH"},{"market":"matchup","contract":"Texas vs Miami","side":"no","price":0.96,"depth":3520.0,"model":0.9629,"edge":0.0002,"ev":0.0002,"model_alt":0.9605,"ev_alt":-0.0022,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-TEXMIA"},{"market":"matchup","contract":"Wake Forest vs Notre Dame","side":"no","price":0.96,"depth":3500.0,"model":0.958,"edge":-0.0047,"ev":-0.0049,"model_alt":0.9554,"ev_alt":-0.0075,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-WAKEND"},{"market":"matchup","contract":"Georgia vs Iowa","side":"no","price":0.94,"depth":2160.0,"model":0.9388,"edge":-0.0051,"ev":-0.0054,"model_alt":0.9371,"ev_alt":-0.0073,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-UGAIOWA"},{"market":"matchup","contract":"Texas vs Notre Dame","side":"no","price":0.91,"depth":480.0,"model":0.9196,"edge":0.0039,"ev":0.0042,"model_alt":0.9176,"ev_alt":0.002,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-TEXND"},{"market":"matchup","contract":"Georgia vs Miami","side":"no","price":0.86,"depth":47.0,"model":0.8387,"edge":-0.0297,"ev":-0.0342,"model_alt":0.8423,"ev_alt":-0.03,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-UGAMIA"},{"market":"matchup","contract":"Georgia vs Notre Dame","side":"no","price":0.65,"depth":561.0,"model":0.6508,"edge":-0.0151,"ev":-0.0227,"model_alt":0.6706,"ev_alt":0.007,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-UGAND"},{"market":"matchup","contract":"Georgia vs Utah","side":"yes","price":0.12,"depth":987.0,"model":0.1356,"edge":0.0082,"ev":0.0646,"model_alt":0.1343,"ev_alt":0.0541,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-UGAUTAH"},{"market":"matchup","contract":"BYU vs Notre Dame","side":"yes","price":0.02,"depth":8.0,"model":0.0227,"edge":0.0013,"ev":0.0607,"model_alt":0.0253,"ev_alt":0.1857,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-BYUND"},{"market":"matchup","contract":"BYU vs Miami","side":"yes","price":0.01,"depth":2225.0,"model":0.0107,"edge":0.0,"ev":0.0007,"model_alt":0.0122,"ev_alt":0.1428,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-BYUMIA"},{"market":"matchup","contract":"BYU vs Utah","side":"yes","price":0.01,"depth":561.0,"model":0.0089,"edge":-0.0018,"ev":-0.1658,"model_alt":0.0104,"ev_alt":-0.0316,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-BYUUTAH"},{"market":"matchup","contract":"Wake Forest vs Iowa","side":"yes","price":0.01,"depth":1534.0,"model":0.0074,"edge":-0.0033,"ev":-0.3094,"model_alt":0.0085,"ev_alt":-0.2018,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-WAKEIOWA"},{"market":"matchup","contract":"BYU vs Iowa","side":"yes","price":0.01,"depth":858.0,"model":0.0039,"edge":-0.0067,"ev":-0.6311,"model_alt":0.0049,"ev_alt":-0.5418,"pick":false,"pick_one":false,"ticker":"KXNCAAFMATCHUP-27NC-BYUIOWA"},{"market":"semis","contract":"BYU","side":"no","price":0.87,"depth":426.0,"model":0.8796,"edge":0.0017,"ev":0.0019,"model_alt":0.8643,"ev_alt":-0.0155,"pick":false,"pick_one":false,"ticker":"KXNCAAFSF-27-BYU"},{"market":"semis","contract":"Georgia","side":"yes","price":0.88,"depth":20113.0,"model":0.8796,"edge":-0.0078,"ev":-0.0088,"model_alt":null,"ev_alt":null,"pick":false,"pick_one":false,"ticker":"KXNCAAFSF-27-UGA"},{"market":"semis","contract":"Notre Dame","side":"yes","price":0.77,"depth":10871.0,"model":0.7705,"edge":-0.0119,"ev":-0.0152,"model_alt":0.7596,"ev_alt":-0.0292,"pick":false,"pick_one":false,"ticker":"KXNCAAFSF-27-ND"},{"market":"semis","contract":"Iowa","side":"no","price":0.77,"depth":7876.0,"model":0.7705,"edge":-0.0119,"ev":-0.0152,"model_alt":0.7596,"ev_alt":-0.0292,"pick":false,"pick_one":false,"ticker":"KXNCAAFSF-27-IOWA"},{"market":"semis","contract":"Texas","side":"yes","price":0.61,"depth":10094.0,"model":0.6039,"edge":-0.0227,"ev":-0.0362,"model_alt":null,"ev_alt":null,"pick":false,"pick_one":false,"ticker":"KXNCAAFSF-27-TEX"},{"market":"semis","contract":"Wake Forest","side":"no","price":0.61,"depth":231.0,"model":0.6039,"edge":-0.0227,"ev":-0.0362,"model_alt":null,"ev_alt":null,"pick":false,"pick_one":false,"ticker":"KXNCAAFSF-27-WAKE"},{"market":"semis","contract":"Miami","side":"yes","price":0.52,"depth":60.0,"model":0.5301,"edge":-0.0074,"ev":-0.0138,"model_alt":0.5284,"ev_alt":-0.0169,"pick":false,"pick_one":false,"ticker":"KXNCAAFSF-27-MIA"},{"market":"semis","contract":"Utah","side":"no","price":0.52,"depth":29.0,"model":0.5301,"edge":-0.0074,"ev":-0.0138,"model_alt":0.5284,"ev_alt":-0.0169,"pick":false,"pick_one":false,"ticker":"KXNCAAFSF-27-UTAH"},{"market":"title","contract":"BYU","side":"no","price":0.99,"depth":512216.0,"model":0.9868,"edge":-0.0039,"ev":-0.0039,"model_alt":0.9843,"ev_alt":-0.0064,"pick":false,"pick_one":false,"ticker":"KXNCAAF-27-BYU"},{"market":"title","contract":"Iowa","side":"no","price":0.98,"depth":828098.0,"model":0.9795,"edge":-0.0019,"ev":-0.0019,"model_alt":0.9766,"ev_alt":-0.0049,"pick":false,"pick_one":false,"ticker":"KXNCAAF-27-IOWA"},{"market":"title","contract":"Wake Forest","side":"no","price":0.96,"depth":309815.0,"model":0.9698,"edge":0.0071,"ev":0.0074,"model_alt":0.9664,"ev_alt":0.0038,"pick":false,"pick_one":false,"ticker":"KXNCAAF-27-WAKE"},{"market":"title","contract":"Texas","side":"no","price":0.91,"depth":218797.0,"model":0.9312,"edge":0.0154,"ev":0.0169,"model_alt":0.9264,"ev_alt":0.0117,"pick":false,"pick_one":false,"ticker":"KXNCAAF-27-TEX"},{"market":"title","contract":"Miami","side":"no","price":0.93,"depth":212506.0,"model":0.9217,"edge":-0.0128,"ev":-0.0137,"model_alt":0.9175,"ev_alt":-0.0183,"pick":false,"pick_one":false,"ticker":"KXNCAAF-27-MIA"},{"market":"title","contract":"Georgia","side":"yes","price":0.49,"depth":200874.0,"model":0.5038,"edge":-0.0037,"ev":-0.0073,"model_alt":null,"ev_alt":null,"pick":false,"pick_one":false,"ticker":"KXNCAAF-27-UGA"},{"market":"title","contract":"Notre Dame","side":"yes","price":0.22,"depth":2836708.0,"model":0.2248,"edge":-0.0072,"ev":-0.0311,"model_alt":null,"ev_alt":null,"pick":false,"pick_one":false,"ticker":"KXNCAAF-27-ND"},{"market":"title","contract":"Utah","side":"yes","price":0.05,"depth":903931.0,"model":0.0605,"edge":0.0072,"ev":0.1346,"model_alt":0.0648,"ev_alt":0.2143,"pick":false,"pick_one":false,"ticker":"KXNCAAF-27-UTAH"}],"qf":[{"game":"Peach Bowl","team":"Georgia","opponent":"BYU","line":17.25,"p":0.8786,"source":"consensus of 2 books moneyline","books":{"DraftKings":0.8786,"Bovada":0.8786},"kalshi":{"bid":0.86,"ask":0.87}},{"game":"Rose Bowl","team":"Wake Forest","opponent":"Texas","line":-3.0,"p":0.3963,"source":"DraftKings moneyline","books":{"DraftKings":0.3963},"kalshi":{"bid":0.39,"ask":0.4}},{"game":"Cotton Bowl","team":"Notre Dame","opponent":"Iowa","line":10.0,"p":0.7708,"source":"DraftKings moneyline","books":{"DraftKings":0.7708},"kalshi":{"bid":0.75,"ask":0.76}},{"game":"Fiesta Bowl","team":"Utah","opponent":"Miami","line":-1.0,"p":0.4709,"source":"consensus spread through the curve","books":{},"kalshi":{"bid":0.47,"ask":0.49}}],"bowls":[{"kickoff":"Sat Dec 26, 12:00 PM","game":"Virginia vs Northwestern","bet":"Virginia -6.5","market":"spread","price":0.26,"model":0.2986,"edge":0.0251,"ev":0.0917,"depth":483.0,"anchor":"model","pick":false},{"kickoff":"Sat Dec 26, 3:30 PM","game":"Illinois vs North Carolina","bet":"Illinois -2.5","market":"spread","price":0.26,"model":0.2984,"edge":0.0249,"ev":0.0912,"depth":331.0,"anchor":"model","pick":false},{"kickoff":"Sat Dec 26, 12:00 PM","game":"Virginia vs Northwestern","bet":"Northwestern -11.5","market":"spread","price":0.21,"model":0.2408,"edge":0.0192,"ev":0.0866,"depth":830.0,"anchor":"model","pick":true},{"kickoff":"Fri Jan 1, 8:00 PM","game":"Texas vs Wake Forest","bet":"Wake Forest -6.5","market":"spread","price":0.25,"model":0.2858,"edge":0.0227,"ev":0.0861,"depth":711.0,"anchor":"model","pick":false},{"kickoff":"Sat Dec 26, 12:00 PM","game":"Virginia vs Northwestern","bet":"Virginia -5.5","market":"spread","price":0.28,"model":0.3159,"edge":0.0218,"ev":0.074,"depth":500.0,"anchor":"model","pick":false},{"kickoff":"Sat Dec 26, 3:30 PM","game":"Illinois vs North Carolina","bet":"Illinois -1.5","market":"spread","price":0.28,"model":0.3147,"edge":0.0206,"ev":0.0701,"depth":464.0,"anchor":"model","pick":false},{"kickoff":"Sat Dec 26, 12:00 PM","game":"Virginia vs Northwestern","bet":"Over 43.5","market":"total","price":0.45,"model":0.4997,"edge":0.0324,"ev":0.0692,"depth":761.0,"anchor":"model","pick":true},{"kickoff":"Fri Jan 1, 8:00 PM","game":"Texas vs Wake Forest","bet":"Wake Forest +2.5","market":"spread","price":0.43,"model":0.4758,"edge":0.0286,"ev":0.064,"depth":144.0,"anchor":"model","pick":false},{"kickoff":"Sat Dec 26, 12:00 PM","game":"Virginia vs Northwestern","bet":"Northwestern -10.5","market":"spread","price":0.23,"model":0.2555,"edge":0.0131,"ev":0.0542,"depth":705.0,"anchor":"model","pick":false},{"kickoff":"Sat Dec 26, 12:00 PM","game":"Virginia vs Northwestern","bet":"Virginia -4.5","market":"spread","price":0.3,"model":0.3313,"edge":0.0166,"ev":0.0528,"depth":2700.0,"anchor":"model","pick":false},{"kickoff":"Sat Dec 26, 12:00 PM","game":"Virginia vs Northwestern","bet":"Over 42.5","market":"total","price":0.48,"model":0.5233,"edge":0.0258,"ev":0.0519,"depth":1075.0,"anchor":"model","pick":false},{"kickoff":"Wed Dec 30, 11:30 AM","game":"Louisville vs Auburn","bet":"Louisville +7.5","market":"spread","price":0.5,"model":0.5441,"edge":0.0266,"ev":0.0513,"depth":3016.0,"anchor":"model","pick":false},{"kickoff":"Wed Dec 30, 3:00 PM","game":"Penn State vs Kentucky","bet":"Penn State +2.5","market":"spread","price":0.45,"model":0.4864,"edge":0.0191,"ev":0.0408,"depth":374.0,"anchor":"model","pick":false},{"kickoff":"Wed Dec 30, 3:00 PM","game":"Penn State vs Kentucky","bet":"Penn State +3.5","market":"spread","price":0.52,"model":0.5593,"edge":0.0218,"ev":0.0406,"depth":417.0,"anchor":"model","pick":false}],"posted":[{"kickoff":"Futures, posted Dec 24","game":"College Football Playoff","bet":"Texas misses the title game (NO)","price":0.8,"model":0.8387,"ev":0.0339,"result":"pending","units":null},{"kickoff":"Tue Dec 22","game":"Arizona State vs Washington","bet":"Arizona State to win","price":0.23,"model":0.2633,"ev":0.0864,"result":"loss","units":-1.0},{"kickoff":"Wed Dec 23","game":"Stanford vs Oregon State","bet":"Under 54.5","price":0.26,"model":0.3003,"ev":0.098,"result":"loss","units":-1.0},{"kickoff":"Sat Dec 26","game":"Virginia vs Northwestern","bet":"Northwestern -11.5","price":0.21,"model":0.2408,"ev":0.0866,"result":"pending","units":null},{"kickoff":"Sat Dec 26","game":"Virginia vs Northwestern","bet":"Over 43.5","price":0.45,"model":0.4997,"ev":0.0692,"result":"pending","units":null},{"kickoff":"Wed Dec 30","game":"Louisville vs Auburn","bet":"Louisville to win","price":0.29,"model":0.3195,"ev":0.0495,"result":"pending","units":null},{"kickoff":"Wed Dec 30","game":"Penn State vs Kentucky","bet":"Penn State to win","price":0.41,"model":0.4491,"ev":0.052,"result":"pending","units":null},{"kickoff":"Fri Jan 1","game":"Iowa vs Notre Dame","bet":"Over 42.5","price":0.5,"model":0.5474,"ev":0.0577,"result":"pending","units":null},{"kickoff":"Sat Jan 2","game":"Oklahoma vs Wisconsin","bet":"Wisconsin to win","price":0.41,"model":0.4477,"ev":0.0487,"result":"pending","units":null}]};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = (x, d = 1) => x == null ? '—' : (100 * x).toFixed(d) + '%';
+const sgn = (x, d = 1) => x == null ? '—' : (x >= 0 ? '+' : '−') + Math.abs(100 * x).toFixed(d) + '%';
+const pts = x => x == null ? '—' : (x >= 0 ? '+' : '−') + Math.abs(100 * x).toFixed(1) + ' pts';
+const fair = p => p == null || p <= 0 || p >= 1 ? '—' : (p >= 0.5 ? '−' + Math.round(100 * p / (1 - p)) : '+' + Math.round(100 * (1 - p) / p));
+const cents = x => x == null ? '—' : Math.round(100 * x) + '¢';
+const quote = q => q ? Math.round(100 * q.bid) + '–' + Math.round(100 * q.ask) + '¢' : '—';
+const fee = c => 0.07 * c * (1 - c);
+const MK = {semis: 'Who reaches a semifinal', final: 'Who reaches the title game', title: 'Who wins the title', matchup: 'Which title game happens'};
+const MKSHORT = {semis: 'Semifinal', final: 'Title game', title: 'Title', matchup: 'Matchup'};
+const state = {mk: 'title', bet: null, fmt: 'us', price: '+600', fee: false};
+
+function start(saved) {
+  if (!D) { $('headline').textContent = 'No data in this page'; return; }
+  Object.assign(state, saved || {});
+  header(); calcSetup(); grid(); qfTable(); bowls(); posted(); notes();
+  for (const b of document.querySelectorAll('#seg button')) b.addEventListener('click', () => { state.mk = b.dataset.mk; render(); });
+  const ro = new ResizeObserver(() => { drawScale(); drawEdges(); });
+  ro.observe($('scale-card'));
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  mq.addEventListener('change', grid);
+  const themeObs = new MutationObserver(grid);
+  themeObs.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
+  window.claude?.hot?.snapshot?.(() => state);
+  render();
+}
+
+function render() {
+  for (const b of document.querySelectorAll('#seg button')) b.setAttribute('aria-pressed', String(b.dataset.mk === state.mk));
+  $('scale-h').textContent = MK[state.mk];
+  $('edge-h').textContent = 'Edge on every Kalshi ' + (state.mk === 'matchup' ? 'title-game matchup' : MKSHORT[state.mk].toLowerCase()) + ' contract';
+  drawScale(); drawEdges(); calc();
+}
+
+function header() {
+  const byTitle = D.teams.map(t => t.name).sort((a, b) => D.rounds.title[b] - D.rounds.title[a]);
+  const robust = D.edges.filter(e => e.pick), one = D.edges.filter(e => !e.pick && e.pick_one);
+  const top = D.matchups[0];
+  $('headline').textContent = robust.length
+    ? robust.length + (robust.length === 1 ? ' playoff contract clears' : ' playoff contracts clear') + ' the bar on Kalshi'
+    : "Kalshi's playoff futures are priced within a few points of fair";
+  $('lede').innerHTML = 'The model gives <b>' + esc(byTitle[0]) + ' ' + pct(D.rounds.title[byTitle[0]]) + '</b> to win the title (Kalshi ' + quote(D.kalshi.title[byTitle[0]]) +
+    ') and makes <b>' + esc(top.a) + ' vs ' + esc(top.b) + '</b> the likeliest title game at ' + pct(top.p) + ', fair ' + fair(top.p) + '. ' +
+    (robust.length ? '' : 'No contract clears the bar under both de-vig methods' + (one.length ? '; ' + one.length + ' clear it under one only.' : '.')) +
+    ' Built ' + esc(D.built) + '.';
+  const t1 = byTitle[0], t2 = byTitle[1];
+  const at600 = top.p * 6 - (1 - top.p);
+  const tiles = [
+    {k: t1 + ' wins the title', v: pct(D.rounds.title[t1]), s: 'fair ' + fair(D.rounds.title[t1]) + ' · Kalshi ' + quote(D.kalshi.title[t1])},
+    {k: t2 + ' wins the title', v: pct(D.rounds.title[t2]), s: 'fair ' + fair(D.rounds.title[t2]) + ' · Kalshi ' + quote(D.kalshi.title[t2])},
+    {k: top.a + ' vs ' + top.b + ' title game', v: pct(top.p), s: 'fair ' + fair(top.p) + ' · Kalshi ' + quote(top.kalshi) + ' · at +600: ' + sgn(at600, 0) + ' EV', hot: true},
+    {k: 'Futures that clear the bar', v: String(robust.length), s: 'of ' + D.edges.length + ' quoted · ' + one.length + ' clear one method only'},
+  ];
+  $('tiles').innerHTML = tiles.map(t => '<div class="tile"><div class="k">' + esc(t.k) + '</div><div class="v' + (t.hot ? ' hot' : '') + '">' + esc(t.v) +
+    '</div><div class="s">' + esc(t.s) + '</div></div>').join('');
+}
+
+function scaleRows(mk) {
+  if (mk === 'matchup') return D.matchups.map(m => ({label: m.a + ' vs ' + m.b, sub: lineText(m), p: m.p, alt: m.p_alt, q: m.kalshi}));
+  return D.teams.map(t => ({label: t.name, sub: t.seed ? 'No. ' + t.seed + ' seed · ' + t.qf : t.qf, p: D.rounds[mk][t.name], alt: D.rounds_alt[mk][t.name], q: D.kalshi[mk][t.name]}))
+    .sort((a, b) => b.p - a.p);
+}
+function lineText(m) { const fav = m.line >= 0 ? m.a : m.b; return fav + ' −' + Math.abs(m.line).toFixed(1); }
+
+function niceMax(v) { for (const c of [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1]) if (c >= v * 1.04) return c; return 1; }
+function tickStep(mx) { return mx <= 0.1 ? 0.02 : mx <= 0.2 ? 0.05 : mx <= 0.6 ? 0.1 : 0.2; }
+
+function drawScale() {
+  const svg = $('scale'), W = svg.clientWidth || 700, rows = scaleRows(state.mk), narrow = W < 560;
+  // narrow screens: the label and value sit on a line above a full-width scale
+  const L = narrow ? 6 : 190, R = narrow ? 10 : 120, top = 26, rh = narrow ? 58 : 46, H = top + rows.length * rh + 6;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H);
+  const mx = niceMax(Math.max(...rows.map(r => Math.max(r.p, r.alt ?? 0, r.q ? r.q.ask : 0))));
+  const x = v => L + (W - L - R) * Math.min(Math.max(v, 0), mx) / mx;
+  const st = tickStep(mx), parts = [], every = (W - L - R) / (mx / st) < 40 ? 2 : 1;
+  let n = 0;
+  for (let v = 0; v <= mx + 1e-9; v += st, n++) {
+    parts.push('<line x1="' + x(v) + '" x2="' + x(v) + '" y1="' + (top - 6) + '" y2="' + (H - 4) + '" stroke="' + (v === 0 ? 'var(--axis)' : 'var(--grid)') + '" stroke-width="1"/>');
+    if (n % every === 0) parts.push('<text class="t2" x="' + x(v) + '" y="' + (top - 12) + '" font-size="12" text-anchor="' + (narrow && v === 0 ? 'start' : 'middle') + '">' + Math.round(v * 100) + '%</text>');
+  }
+  rows.forEach((r, i) => {
+    const y = narrow ? top + i * rh + 40 : top + i * rh + rh / 2;
+    const rt = top + i * rh + 1;
+    parts.push('<rect class="hit" data-i="' + i + '" tabindex="0" x="0" y="' + rt + '" width="' + W + '" height="' + (rh - 2) + '" rx="6"/>');
+    if (narrow) {
+      parts.push('<text x="' + L + '" y="' + (rt + 18) + '" font-size="14" font-weight="500">' + esc(r.label) + '<tspan class="t2" font-size="12" font-weight="400" dx="8">' + esc(r.sub.split(' · ')[0]) + '</tspan></text>');
+    } else {
+      parts.push('<text x="4" y="' + (y - 3) + '" font-size="15" font-weight="500">' + esc(r.label) + '</text>');
+      parts.push('<text class="t2" x="4" y="' + (y + 13) + '" font-size="12">' + esc(r.sub) + '</text>');
+    }
+    if (r.q) {
+      const a = x(r.q.bid), b = Math.max(x(r.q.ask), a + 3);
+      parts.push('<rect x="' + a + '" y="' + (y - 5) + '" width="' + (b - a) + '" height="10" rx="4" fill="var(--kal)" pointer-events="none"/>');
+    }
+    if (r.alt != null) parts.push('<line x1="' + x(r.alt) + '" x2="' + x(r.p) + '" y1="' + y + '" y2="' + y + '" stroke="var(--mod)" stroke-width="2" pointer-events="none"/>');
+    parts.push('<circle cx="' + x(r.p) + '" cy="' + y + '" r="6.5" fill="var(--mod)" stroke="var(--card)" stroke-width="2" pointer-events="none"/>');
+    if (narrow) parts.push('<text x="' + (W - 4) + '" y="' + (rt + 18) + '" font-size="14" font-weight="600" text-anchor="end">' + pct(r.p) + '<tspan class="t2" font-size="12" font-weight="400" dx="6">' + fair(r.p) + '</tspan></text>');
+    else {
+      parts.push('<text x="' + (W - 4) + '" y="' + (y - 2) + '" font-size="15" font-weight="600" text-anchor="end">' + pct(r.p) + '</text>');
+      parts.push('<text class="t2" x="' + (W - 4) + '" y="' + (y + 14) + '" font-size="12" text-anchor="end">fair ' + fair(r.p) + '</text>');
+    }
+  });
+  svg.innerHTML = parts.join('');
+  for (const h of svg.querySelectorAll('.hit')) {
+    const r = rows[+h.dataset.i];
+    const show = e => tip(e, r.label, [
+      ['Model', pct(r.p) + ' (fair ' + fair(r.p) + ')'],
+      ['Other de-vig', pct(r.alt)],
+      ['Kalshi', quote(r.q)],
+      ['YES at the ask', r.q ? sgn(r.p / (r.q.ask + fee(r.q.ask)) - 1) + ' EV' : '—'],
+      ['NO at 1 − bid', r.q ? sgn((1 - r.p) / ((1 - r.q.bid) + fee(1 - r.q.bid)) - 1) + ' EV' : '—']]);
+    h.addEventListener('pointermove', show); h.addEventListener('focus', show);
+    h.addEventListener('pointerleave', hideTip); h.addEventListener('blur', hideTip);
+  }
+  $('scale-table').innerHTML = '<thead><tr><th class="name">' + (state.mk === 'matchup' ? 'Title game' : 'Team') + '</th><th class="n">Model</th><th class="n">Fair</th><th class="n">Other de-vig</th><th class="n">Kalshi</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td class="name">' + esc(r.label) + '</td><td class="n">' + pct(r.p) + '</td><td class="n">' + fair(r.p) + '</td><td class="n">' + pct(r.alt) + '</td><td class="n">' + quote(r.q) + '</td></tr>').join('') + '</tbody>';
+}
+
+function drawEdges() {
+  const svg = $('edges'), W = svg.clientWidth || 700, narrow = W < 560;
+  const rows = D.edges.filter(e => e.market === state.mk).sort((a, b) => b.ev - a.ev);
+  const L = narrow ? 10 : 250, R = narrow ? 14 : 80, top = 26, rh = narrow ? 50 : 34, H = top + Math.max(rows.length, 1) * rh + 8;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H);
+  if (!rows.length) { svg.innerHTML = '<text class="t2" x="4" y="40" font-size="14">No Kalshi quotes for this market.</text>'; $('edge-table').innerHTML = ''; return; }
+  const vals = rows.flatMap(r => [r.ev, r.ev_alt]).filter(v => v != null);
+  const lo = Math.max(-0.3, Math.min(-0.05, ...vals)), hi = Math.min(0.3, Math.max(0.06, ...vals));
+  const x = v => L + (W - L - R) * (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo);
+  const st = (hi - lo) > 0.3 ? 0.1 : 0.05, parts = [], every = (W - L - R) / ((hi - lo) / st) < 40 ? 2 : 1;
+  let n = 0;
+  for (let v = Math.ceil(lo / st - 1e-9) * st; v <= hi + 1e-9; v += st, n++) {
+    parts.push('<line x1="' + x(v) + '" x2="' + x(v) + '" y1="' + (top - 6) + '" y2="' + (H - 4) + '" stroke="' + (Math.abs(v) < 1e-9 ? 'var(--axis)' : 'var(--grid)') + '"/>');
+    if (n % every === 0 || Math.abs(v) < 1e-9) parts.push('<text class="t2" x="' + x(v) + '" y="' + (top - 12) + '" font-size="12" text-anchor="middle">' + (Math.abs(v) < 1e-9 ? '0' : sgn(v, 0)) + '</text>');
+  }
+  rows.forEach((r, i) => {
+    const rt = top + i * rh + 1, y = narrow ? rt + 34 : top + i * rh + rh / 2;
+    if (r.pick) parts.push('<rect x="0" y="' + rt + '" width="' + W + '" height="' + (rh - 2) + '" rx="6" fill="var(--wash)"/>');
+    parts.push('<rect class="hit" data-i="' + i + '" tabindex="0" x="0" y="' + rt + '" width="' + W + '" height="' + (rh - 2) + '" rx="6"/>');
+    const name = r.contract + ' ' + r.side.toUpperCase() + ' ' + cents(r.price);
+    parts.push('<text x="4" y="' + (narrow ? rt + 15 : y + 5) + '" font-size="' + (narrow ? 13 : 14) + '">' + esc(name) + '</text>');
+    if (r.ev_alt != null) {
+      parts.push('<line x1="' + x(r.ev_alt) + '" x2="' + x(r.ev) + '" y1="' + y + '" y2="' + y + '" stroke="var(--mod)" stroke-width="2" pointer-events="none"/>');
+      parts.push('<circle cx="' + x(r.ev_alt) + '" cy="' + y + '" r="5" fill="var(--card)" stroke="var(--mod)" stroke-width="2" pointer-events="none"/>');
+    }
+    parts.push('<circle cx="' + x(r.ev) + '" cy="' + y + '" r="6" fill="var(--mod)" stroke="var(--card)" stroke-width="2" pointer-events="none"/>');
+    for (const v of [r.ev, r.ev_alt]) if (v != null && (v > hi || v < lo)) parts.push('<text class="t2" x="' + (v > hi ? x(hi) + 9 : x(lo) - 9) + '" y="' + (y + 4) + '" font-size="12" text-anchor="middle">' + (v > hi ? '›' : '‹') + '</text>');
+    parts.push('<text x="' + (W - 4) + '" y="' + (narrow ? rt + 15 : y + 5) + '" font-size="14" font-weight="600" text-anchor="end">' + sgn(r.ev) + '</text>');
+  });
+  const bx = x(0.02);
+  parts.push('<line x1="' + bx + '" x2="' + bx + '" y1="' + (top - 4) + '" y2="' + (H - 4) + '" stroke="var(--ink)" stroke-width="1.5"/>');
+  parts.push('<text x="' + (bx + 4) + '" y="' + (top + 2) + '" font-size="12" font-weight="500">+2% bar</text>');
+  svg.innerHTML = parts.join('');
+  for (const h of svg.querySelectorAll('.hit')) {
+    const r = rows[+h.dataset.i];
+    const cost = r.price + fee(r.price);
+    const show = e => tip(e, r.contract + ' · ' + r.side.toUpperCase() + ' at ' + cents(r.price), [
+      ['Model', pct(r.model)], ['Other de-vig', pct(r.model_alt)], ['Cost with fee', (100 * cost).toFixed(1) + '¢'],
+      ['Edge', pts(r.edge)], ['EV', sgn(r.ev)], ['EV, other de-vig', sgn(r.ev_alt)], ['Contracts at price', r.depth == null ? '—' : Math.round(r.depth).toLocaleString()],
+      ['Status', r.pick ? 'clears the bar' : r.pick_one ? 'clears one method only' : 'below the bar']]);
+    h.addEventListener('pointermove', show); h.addEventListener('focus', show);
+    h.addEventListener('pointerleave', hideTip); h.addEventListener('blur', hideTip);
+  }
+  $('edge-table').innerHTML = '<thead><tr><th class="name">Contract</th><th>Side</th><th class="n">Price</th><th class="n">Model</th><th class="n">Edge</th><th class="n">EV</th><th class="n">EV, other de-vig</th><th class="n">Depth</th></tr></thead><tbody>' +
+    rows.map(r => '<tr' + (r.pick ? ' class="pick"' : '') + '><td class="name">' + esc(r.contract) + '</td><td>' + r.side.toUpperCase() + '</td><td class="n">' + cents(r.price) + '</td><td class="n">' + pct(r.model) + '</td><td class="n">' + pts(r.edge) +
+      '</td><td class="n">' + sgn(r.ev) + '</td><td class="n">' + sgn(r.ev_alt) + '</td><td class="n">' + (r.depth == null ? '—' : Math.round(r.depth).toLocaleString()) + '</td></tr>').join('') + '</tbody>';
+}
+
+const tipEl = $('tip');
+function tip(e, head, rows) {
+  tipEl.textContent = '';
+  const h = document.createElement('div'); h.className = 'h'; h.textContent = head; tipEl.append(h);
+  for (const [k, v] of rows) {
+    const r = document.createElement('div'); r.className = 'r';
+    const a = document.createElement('i'); a.textContent = k; const b = document.createElement('b'); b.textContent = v;
+    r.append(a, b); tipEl.append(r);
+  }
+  tipEl.style.display = 'block';
+  let px, py;
+  if (e.clientX != null && e.type !== 'focus') { px = e.clientX; py = e.clientY; }
+  else { const bb = e.target.getBoundingClientRect(); px = bb.left + bb.width / 2; py = bb.top + bb.height; }
+  const w = tipEl.offsetWidth, hh = tipEl.offsetHeight;
+  tipEl.style.left = Math.min(Math.max(8, px + 14), innerWidth - w - 8) + 'px';
+  tipEl.style.top = (py + hh + 24 > innerHeight ? py - hh - 12 : py + 16) + 'px';
+}
+function hideTip() { tipEl.style.display = 'none'; }
+
+let OPTS = [];
+function calcSetup() {
+  const groups = [['Title game happens (either team wins)', 'they meet for the title', D.matchups.map(m => ({id: 'm:' + m.a + '|' + m.b, label: m.a + ' vs ' + m.b, p: m.p, alt: m.p_alt}))],
+    ['Title game, and this team wins it', 'wins that title game', D.matchups.flatMap(m => [{id: 'w:' + m.a + '|' + m.b, label: m.a + ' beats ' + m.b, p: m.pa, alt: m.pa_alt}, {id: 'w:' + m.b + '|' + m.a, label: m.b + ' beats ' + m.a, p: m.pb, alt: m.pb_alt}]).sort((a, b) => b.p - a.p)],
+    ['Wins the title', 'wins the title', rank('title')], ['Reaches the title game', 'reaches the title game', rank('final')], ['Reaches a semifinal', 'reaches a semifinal', rank('semis')]];
+  function rank(r) { return D.teams.map(t => ({id: r + ':' + t.name, label: t.name, p: D.rounds[r][t.name], alt: D.rounds_alt[r][t.name]})).sort((a, b) => b.p - a.p); }
+  OPTS = groups.flatMap(([g, tag, os]) => os.map(o => ({...o, g: tag})));
+  $('calc-bet').innerHTML = groups.map(([g, tag, os]) => '<optgroup label="' + esc(g) + '">' + os.map(o => '<option value="' + esc(o.id) + '">' + esc(o.label) + ' · ' + pct(o.p) + '</option>').join('') + '</optgroup>').join('');
+  if (!state.bet || !OPTS.some(o => o.id === state.bet)) state.bet = 'm:' + D.matchups[0].a + '|' + D.matchups[0].b;
+  $('calc-bet').value = state.bet; $('calc-fmt').value = state.fmt; $('calc-price').value = state.price; $('calc-fee').checked = state.fee;
+  $('calc-bet').addEventListener('change', e => { state.bet = e.target.value; calc(); });
+  $('calc-fmt').addEventListener('change', e => { state.fmt = e.target.value; state.fee = state.fmt === 'cents'; $('calc-fee').checked = state.fee; calc(); });
+  $('calc-price').addEventListener('input', e => { state.price = e.target.value; calc(); });
+  $('calc-fee').addEventListener('change', e => { state.fee = e.target.checked; calc(); });
+  const top = D.matchups[0];
+  const chips = [
+    {t: top.a + ' vs ' + top.b + ' at +600', bet: 'm:' + top.a + '|' + top.b, fmt: 'us', price: '+600', fee: false},
+    {t: top.a + ' beats ' + top.b + ' at +600', bet: 'w:' + top.a + '|' + top.b, fmt: 'us', price: '+600', fee: false},
+    {t: top.b + ' beats ' + top.a + ' at +600', bet: 'w:' + top.b + '|' + top.a, fmt: 'us', price: '+600', fee: false}];
+  if (top.kalshi) chips.push({t: top.a + ' vs ' + top.b + ' on Kalshi at ' + cents(top.kalshi.ask), bet: 'm:' + top.a + '|' + top.b, fmt: 'cents', price: String(Math.round(100 * top.kalshi.ask)), fee: true});
+  $('chips').innerHTML = chips.map((c, i) => '<button type="button" data-i="' + i + '">' + esc(c.t) + '</button>').join('');
+  for (const b of $('chips').querySelectorAll('button')) b.addEventListener('click', () => {
+    const c = chips[+b.dataset.i]; Object.assign(state, {bet: c.bet, fmt: c.fmt, price: c.price, fee: c.fee});
+    $('calc-bet').value = c.bet; $('calc-fmt').value = c.fmt; $('calc-price').value = c.price; $('calc-fee').checked = c.fee; calc();
+  });
+}
+
+function parsePrice(fmt, s) {
+  const v = parseFloat(String(s).replace(/[−–]/g, '-').replace(/[^0-9.+-]/g, ''));
+  if (!isFinite(v)) return null;
+  if (fmt === 'us') { if (Math.abs(v) < 100) return null; return {implied: v > 0 ? 100 / (v + 100) : -v / (-v + 100), payout: v > 0 ? v / 100 : 100 / -v}; }
+  if (fmt === 'dec') { if (v <= 1) return null; return {implied: 1 / v, payout: v - 1}; }
+  const c = v >= 1 ? v / 100 : v;
+  if (!(c > 0 && c < 1)) return null;
+  const cost = c + (state.fee ? fee(c) : 0);
+  return {implied: cost, payout: (1 - cost) / cost, cents: c};
+}
+
+function calc() {
+  const o = OPTS.find(x => x.id === state.bet), pr = parsePrice(state.fmt, state.price), out = $('calc-out');
+  if (!o) { out.textContent = ''; return; }
+  if (!pr) { out.innerHTML = '<div class="verdict">Type a price: +600 or −150 for American odds, 35 for 35¢ on Kalshi, 7.0 for decimal odds.</div>'; return; }
+  const ev = o.p * pr.payout - (1 - o.p), evA = o.alt == null ? null : o.alt * pr.payout - (1 - o.alt);
+  const edge = o.p - pr.implied, edgeA = o.alt == null ? null : o.alt - pr.implied;
+  const clears = (e, d) => e != null && e >= 0.02 && d >= 0.015;
+  const verdict = clears(ev, edge) && clears(evA, edgeA) ? 'Clears the bar under both de-vig methods.'
+    : ev > 0 && evA > 0 ? (clears(ev, edge) || clears(evA, edgeA) ? 'Positive under both methods; clears the bar under one.' : 'Positive under both methods, but below the +2% and 1.5-point bar.')
+    : ev > 0 || evA > 0 ? 'Positive under one method only: inside the model’s own uncertainty.'
+    : 'No edge: this price is worse than fair.';
+  out.innerHTML = '<div class="k" style="color:var(--ink2);font-size:14px">Expected return per $1 risked</div>' +
+    '<div class="big ' + (ev >= 0 ? 'pos' : 'neg') + '">' + sgn(ev) + '</div><div class="verdict">' + esc(verdict) + '</div><dl>' +
+    '<dt>Outcome</dt><dd>' + esc(o.label) + ' <span style="color:var(--ink2)">· ' + esc(o.g) + '</span></dd>' +
+    '<dt>Model chance</dt><dd>' + pct(o.p) + ' · other de-vig ' + pct(o.alt) + '</dd>' +
+    '<dt>Fair price</dt><dd>' + fair(o.p) + ' · ' + (100 * o.p).toFixed(1) + '¢</dd>' +
+    '<dt>Your price implies</dt><dd>' + pct(pr.implied) + (state.fmt === 'cents' && state.fee ? ' with the fee' : '') + '</dd>' +
+    '<dt>Edge</dt><dd>' + pts(edge) + ' · other de-vig ' + pts(edgeA) + '</dd>' +
+    '<dt>EV, other de-vig</dt><dd>' + sgn(evA) + '</dd></dl>';
+}
+
+function dark() { const t = document.documentElement.dataset.theme; return t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); }
+const RAMP_L = ['#eef5fe', '#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0', '#2370cd', '#1b64be', '#1757ac', '#0f4a96', '#0e3d7e'];
+const RAMP_D = ['#1f2228', '#172a45', '#17304f', '#0e3d7e', '#0f4a96', '#1757ac', '#1b64be', '#2370cd', '#257de0', '#338ced', '#519ced', '#6aabf1', '#84b9f3', '#9dc8f7'];
+function inkOn(hex) { const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; return l > 0.32 ? '#0b0b0b' : '#ffffff'; }
+function grid() {
+  const topT = D.teams.filter(t => t.half === 0).sort((a, b) => D.rounds.final[b.name] - D.rounds.final[a.name]);
+  const botT = D.teams.filter(t => t.half === 1).sort((a, b) => D.rounds.final[b.name] - D.rounds.final[a.name]);
+  const mx = Math.max(...D.matchups.map(m => m.p)), ramp = dark() ? RAMP_D : RAMP_L;
+  let h = '<div class="hd" role="columnheader"></div>' + botT.map(t => '<div class="hd" role="columnheader">' + esc(t.name) + '</div>').join('');
+  for (const r of topT) {
+    h += '<div class="hd" role="rowheader">' + esc(r.name) + '</div>';
+    for (const c of botT) {
+      const m = D.matchups.find(m => m.a === r.name && m.b === c.name) || D.matchups.find(m => m.b === r.name && m.a === c.name);
+      if (!m) { h += '<div class="cell" role="cell"></div>'; continue; }
+      const bg = ramp[Math.min(ramp.length - 1, Math.round(Math.sqrt(m.p / mx) * (ramp.length - 1)))];
+      h += '<div class="cell" role="cell" style="background:' + bg + ';color:' + inkOn(bg) + '"><b>' + pct(m.p) + '</b><span>Kalshi ' + quote(m.kalshi) + '</span><span>' + esc(lineText(m)) + '</span></div>';
+    }
+  }
+  const g = $('grid'); g.style.gridTemplateColumns = 'minmax(64px,.8fr) repeat(' + botT.length + ',minmax(0,1fr))'; g.innerHTML = h;
+}
+
+function qfTable() {
+  const books = [...new Set(D.qf.flatMap(q => Object.keys(q.books)))].sort();
+  $('qf-table').innerHTML = '<thead><tr><th class="name">Game</th><th>Line</th>' + books.map(b => '<th class="n">' + esc(b) + '</th>').join('') + '<th class="n">Combined</th><th class="n">Kalshi</th></tr></thead><tbody>' +
+    D.qf.map(q => { const fav = q.line >= 0 ? q.team : q.opponent;
+      return '<tr><td class="name">' + esc(q.game) + '<br><span style="color:var(--ink2)">' + esc(q.team) + ' vs ' + esc(q.opponent) + '</span></td><td>' + esc(fav) + ' −' + Math.abs(q.line) + '</td>' +
+        books.map(b => '<td class="n">' + (q.books[b] == null ? '—' : pct(q.books[b])) + '</td>').join('') + '<td class="n"><b>' + pct(q.p) + '</b></td><td class="n">' + quote(q.kalshi) + '</td></tr>'; }).join('') +
+    '</tbody><caption style="caption-side:bottom;text-align:left;color:var(--ink2);font-size:13px;padding-top:8px">Chances are for the first team named. A game with no moneyline uses the consensus spread through the moneyline curve.</caption>';
+}
+
+function bowls() {
+  const rows = D.bowls;
+  if (!rows.length) { $('bowl-table').innerHTML = '<tbody><tr><td>No open contracts with depth right now.</td></tr></tbody>'; return; }
+  $('bowl-table').innerHTML = '<thead><tr><th>Kickoff (ET)</th><th>Game</th><th>Bet</th><th class="n">Price</th><th class="n">Model</th><th class="n">Edge</th><th class="n">EV</th><th class="n">Depth</th><th>Status</th></tr></thead><tbody>' +
+    rows.map(r => '<tr' + (r.pick ? ' class="pick"' : '') + '><td>' + esc(r.kickoff) + '</td><td>' + esc(r.game) + '</td><td>' + esc(r.bet) + '</td><td class="n">' + cents(r.price) + '</td><td class="n">' + pct(r.model) +
+      '</td><td class="n">' + pts(r.edge) + '</td><td class="n">' + sgn(r.ev) + '</td><td class="n">' + Math.round(r.depth).toLocaleString() + '</td><td>' + (r.pick ? '<span class="tag">clears the bar</span>' : 'below the bar') + '</td></tr>').join('') + '</tbody>';
+}
+
+function posted() {
+  const rows = D.posted, done = rows.filter(r => r.result !== 'pending');
+  const w = done.filter(r => r.result === 'win').length, l = done.length - w, u = done.reduce((s, r) => s + (r.units || 0), 0);
+  $('posted-sub').textContent = rows.length ? 'Frozen when posted and graded on final scores, 1 unit per pick. Settled: ' + w + '–' + l + ', ' + (u >= 0 ? '+' : '−') + Math.abs(u).toFixed(2) + ' units. Pending: ' + (rows.length - done.length) + '.' : 'No picks posted yet.';
+  $('posted-table').innerHTML = rows.length ? '<thead><tr><th>Date</th><th>Game</th><th>Bet</th><th class="n">Price</th><th class="n">Model</th><th class="n">EV</th><th>Result</th><th class="n">Units</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + esc(r.kickoff) + '</td><td>' + esc(r.game) + '</td><td>' + esc(r.bet) + '</td><td class="n">' + cents(r.price) + '</td><td class="n">' + pct(r.model) + '</td><td class="n">' + sgn(r.ev) + '</td><td>' +
+      (r.result === 'win' ? '<span class="won">✓ Won</span>' : r.result === 'loss' ? '<span class="lost">✕ Lost</span>' : 'Pending') + '</td><td class="n">' + (r.units == null ? '' : (r.units >= 0 ? '+' : '−') + Math.abs(r.units).toFixed(2)) + '</td></tr>').join('') + '</tbody>' : '';
+}
+
+function notes() {
+  const c = D.checks;
+  const items = [
+    ['Quarterfinals.', ' Each book’s moneyline with its margin removed, combined by averaging log-odds. Tested on 2022–2026 closing lines, that combination scored at least as well as any single book. A game with no moneyline uses the consensus spread.'],
+    ['Later rounds.', ' A neutral-site line from market ratings (one number per team fit to every 2026 FBS closing spread, each quarterfinal pair anchored to its own line), blended with SP+ at ' + Math.round(100 * c.alpha) + '% market. Refit week by week, those ratings landed within ' + c.line_rmse + ' points of the next week’s closing spreads (' + c.n + ' games, bias ' + c.bias + ').'],
+    ['Line to chance.', ' A curve fit to the books’ own moneylines against their spreads, 2022–2026: a 7-point favorite wins ' + pct(1 / (1 + Math.exp(-c.k * 7)), 0) + '.'],
+    ['Uncertainty.', ' ' + D.sims.toLocaleString() + ' simulated brackets, each drawing every team’s rating error once. The de-vig method alone moves title odds by a few points, so a futures pick has to clear the bar under both methods.'],
+    ['Fees.', ' Kalshi’s taker fee is 0.07 × p × (1 − p) per contract and is included in every EV on this page except sportsbook prices typed into the calculator.']];
+  $('notes').innerHTML = items.map(([b, t]) => '<li><b>' + esc(b) + '</b>' + esc(t) + '</li>').join('');
+  $('foot').textContent = 'Built ' + D.built + ' from cfbmodel (cfb bracket). Paper trading record; prices move.';
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

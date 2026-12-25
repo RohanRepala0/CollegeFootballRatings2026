@@ -1,0 +1,3 @@
+season,week,game_id,kickoff,game,rule,market,side,line,price,pick,model,ev,now_book,now_line,now_ev,posted_at,status,final,result,units
+2026,15,401862844,2026-12-12 20:00:00+00:00,Navy vs Army,"Totals, closing number",total,over,40.5,-110.0,Over 40.5,,0.1236933096,,,,2026-12-22T23:08:35.424000+00:00,backfilled,"Navy 24, Army 27",win,0.9090909090909092
+2026,15,401862844,2026-12-12 20:00:00+00:00,Navy vs Army,"Totals, early number",total,over,38.5,-110.0,Over 38.5,,0.208244236,,,,2026-12-22T23:08:35.424000+00:00,backfilled,"Navy 24, Army 27",win,0.9090909090909092

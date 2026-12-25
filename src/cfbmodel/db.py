@@ -2,7 +2,8 @@
 
 Tables beyond the plan: `teams` (CFBD team list), `source_ratings` (team-level
 ratings such as the SP+ side table), `exclusions` (every game dropped from a
-backtest, with a reason) and `api_calls` (running CFBD call count).
+backtest, with a reason), `api_calls` (running CFBD call count) and
+`venue_quotes` (every Kalshi and Polymarket US quote we priced).
 """
 
 from __future__ import annotations
@@ -51,7 +52,9 @@ CREATE TABLE IF NOT EXISTS lines (
     spread_price_home  DOUBLE,
     spread_price_away  DOUBLE,
     total              DOUBLE,
-    fetched_at         TIMESTAMPTZ NOT NULL
+    fetched_at         TIMESTAMPTZ NOT NULL,
+    ml_home            DOUBLE,
+    ml_away            DOUBLE
 );
 
 CREATE TABLE IF NOT EXISTS source_projections (
@@ -162,6 +165,23 @@ CREATE TABLE IF NOT EXISTS csc_percentiles (
     source_ref      VARCHAR NOT NULL
 );
 
+-- Every prediction-market quote we priced, kept so we build our own price history (neither venue's
+-- public history goes back past its own listing, and bid/ask sizes are not kept at all).
+CREATE TABLE IF NOT EXISTS venue_quotes (
+    captured_at  TIMESTAMPTZ NOT NULL,
+    venue        VARCHAR NOT NULL,
+    market_id    VARCHAR NOT NULL,
+    game_id      BIGINT,
+    market       VARCHAR,
+    contract     VARCHAR,
+    side         VARCHAR NOT NULL,
+    ask          DOUBLE,
+    depth        DOUBLE,
+    fee          DOUBLE,
+    fair         DOUBLE,
+    fair_source  VARCHAR
+);
+
 CREATE OR REPLACE VIEW csc_latest AS
 SELECT p.* FROM csc_percentiles p
 JOIN (SELECT report, arg_max(payload_sha256, first_seen_at) AS payload_sha256
@@ -182,8 +202,16 @@ def connect(path: Path | str | None = None) -> duckdb.DuckDBPyConnection:
     return con
 
 
+MIGRATIONS = [
+    "ALTER TABLE lines ADD COLUMN IF NOT EXISTS ml_home DOUBLE",
+    "ALTER TABLE lines ADD COLUMN IF NOT EXISTS ml_away DOUBLE",
+]
+
+
 def init_db(con: duckdb.DuckDBPyConnection) -> list[str]:
     con.execute(SCHEMA)
+    for stmt in MIGRATIONS:      # columns added after a DB was first created
+        con.execute(stmt)
     return sorted(r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall())
 
 

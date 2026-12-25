@@ -138,6 +138,7 @@ def to_parse_result(bcf_games: list[BCFGame], games: GameIndex, resolver: TeamRe
                     published_at: dict[tuple[int | None, bool], datetime], inferred: bool) -> ParseResult:
     out = ParseResult()
     suffix = "|published_at=inferred" if inferred else ""
+    matched, first_kick = [], {}
     for g in bcf_games:
         w, l = resolver.resolve(SOURCE, g.winner), resolver.resolve(SOURCE, g.loser)
         if w is None or l is None:
@@ -146,8 +147,18 @@ def to_parse_result(bcf_games: list[BCFGame], games: GameIndex, resolver: TeamRe
         if game is None:
             out.issues.append({"week": g.week, "issue": "no_cfbd_game", "text": f"{g.winner} / {g.loser}"})
             continue
+        matched.append((g, w, game))
+        key, kick = (g.week, g.postseason), pd.Timestamp(game.start_date)
+        if pd.notna(kick):
+            first_kick[key] = min(first_kick.get(key, kick), kick)
+    for g, w, game in matched:
         game_id, winner_home = int(game.game_id), w == int(game.home_id)
-        pub = published_at.get((g.week, g.postseason))
+        # bowl weeks ('Week 16', 'Week 17') have no CFBD regular week to time them by: like any
+        # other week, one hour before the first kickoff among that heading's games
+        key = (g.week, g.postseason)
+        pub = published_at.get(key)
+        if pub is None and key in first_kick:
+            pub = (first_kick[key] - pd.Timedelta(hours=1)).to_pydatetime()
         if pub is None or g.pm is None:
             out.issues.append({"game_id": game_id, "issue": "no_published_at_or_margin"})
             continue
