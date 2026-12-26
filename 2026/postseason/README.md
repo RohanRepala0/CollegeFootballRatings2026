@@ -27,13 +27,13 @@ Fair odds for every round, every possible title game and the title, next to Kals
 |---|---|---|---|---|---:|---|---|---|
 | Sat Dec 19, 12:00 PM ET | Iowa at Tennessee | First round | **Over 36.5** | Totals, early number | +5.6% | — | backtest | ✅ W (+0.91) · Iowa 25, Tennessee 24 |
 | Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | San Diego County Credit Union Poinsettia Bowl | **Under 65.5** | Totals, early number | +2.6% | DraftKings 64.5 · -2.7% | live | ❌ L (-1.00) · Stanford 50, Oregon State 35 |
-| Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | Bad Boy Mowers Pinstripe Bowl | **Over 42.5** | Totals, early number | +3.7% | DraftKings 42.5 · -0.1% | live | pending |
+| Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | Bad Boy Mowers Pinstripe Bowl | **Over 42.5** | Totals, early number | +3.7% | DraftKings 42.5 · -0.1% | live | ❌ L (-1.00) · Virginia 14, Northwestern 20 |
 | Mon Dec 28, 2:00 PM ET | Army vs Virginia Tech | Freedom Mortgage Military Bowl | **Over 50.5** | Totals, early number | +3.5% | DraftKings 49.5 · -1.4% | live | pending |
 | Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | TaxSlayer Gator Bowl | **Louisville +7.5 (draftkings (CFBD line))** | Spreads, your book now | +3.9% | DraftKings 7.5 · +3.9% | live | pending |
 | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | Quarterfinal · Goodyear Cotton Bowl Classic | **Over 43.5** | Totals, early number | +3.0% | DraftKings 43.5 · +0.1% | live | pending |
 | Sat Jan 2, 7:30 PM ET | Iowa State vs LSU | AutoZone Liberty Bowl | **LSU −7 (draftkings (CFBD line))** | Spreads, your book now | +2.3% | DraftKings -7 · +2.3% | live | pending |
 
-**Live:** 0–1, -1.00 units. **Backtest:** 1–0, +0.91 units.
+**Live:** 0–2, -2.00 units. **Backtest:** 1–0, +0.91 units.
 
 ## Kalshi picks
 
@@ -43,18 +43,20 @@ Contracts on Kalshi whose ask is below the model's probability by at least 1.5 p
 |---|---|---|---|---:|---:|---:|---|---|
 | Tue Dec 22, 8:30 PM ET | Arizona State vs Washington | **Arizona State to win** | NO on 'Washington' | 23¢ | 26.3% | +8.6% | Tue Dec 22, 7:10 PM ET | ❌ L (-1.00) · Arizona State 23, Washington 41 |
 | Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | **Under 54.5** | NO on 'Over 54.5 points' | 26¢ | 30.0% | +9.8% | Tue Dec 22, 7:10 PM ET | ❌ L (-1.00) · Stanford 50, Oregon State 35 |
-| Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | **Northwestern -11.5** | YES on 'Northwestern wins by over 11.5 points' | 21¢ | 24.1% | +8.7% | Thu Dec 24, 10:57 PM ET | pending |
-| Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | **Over 43.5** | YES on 'Over 43.5 points' | 45¢ | 50.0% | +6.9% | Thu Dec 24, 10:57 PM ET | pending |
+| Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | **Northwestern -11.5** | YES on 'Northwestern wins by over 11.5 points' | 21¢ | 24.1% | +8.7% | Thu Dec 24, 10:57 PM ET | ❌ L (-1.00) · Virginia 14, Northwestern 20 |
+| Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | **Over 43.5** | YES on 'Over 43.5 points' | 45¢ | 50.0% | +6.9% | Thu Dec 24, 10:57 PM ET | ❌ L (-1.00) · Virginia 14, Northwestern 20 |
 | Sat Dec 26, 5:30 PM ET | Marshall vs Central Michigan | **Over 49.5** | YES on 'Over 49.5 points' | 34¢ | 37.2% | +4.7% | Sat Dec 26, 8:42 AM ET | pending |
 | Mon Dec 28, 2:00 PM ET | Army vs Virginia Tech | **Over 50.5** | YES on 'Over 50.5 points' | 44¢ | 48.4% | +5.8% | Sat Dec 26, 8:42 AM ET | pending |
 | Mon Dec 28, 2:00 PM ET | Army vs Virginia Tech | **Virginia Tech to win** | YES on 'Virginia Tech' | 53¢ | 56.7% | +3.5% | Sat Dec 26, 8:42 AM ET | pending |
+| Tue Dec 29, 9:00 PM ET | Houston vs Oregon | **Under 56.5** | NO on 'Over 56.5 points' | 41¢ | 45.4% | +6.4% | Sat Dec 26, 3:41 PM ET | pending |
 | Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | **Louisville to win** | NO on 'Auburn' | 29¢ | 31.9% | +5.0% | Tue Dec 22, 7:13 PM ET | pending |
 | Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | **Penn State to win** | NO on 'Kentucky' | 41¢ | 44.9% | +5.2% | Tue Dec 22, 7:10 PM ET | pending |
 | Wed Dec 30, 7:30 PM ET | Miami vs Utah | **Under 54.5** | NO on 'Over 54.5 points' | 35¢ | 38.5% | +5.3% | Sat Dec 26, 8:42 AM ET | pending |
+| Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | **Under 61.5** | NO on 'Over 61.5 points' | 41¢ | 48.3% | +13.2% | Sat Dec 26, 3:41 PM ET | pending |
 | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | **Over 42.5** | YES on 'Over 42.5 points' | 50¢ | 54.7% | +5.8% | Tue Dec 22, 7:10 PM ET | pending |
 | Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | **Wisconsin to win** | YES on 'Wisconsin' | 41¢ | 44.8% | +4.9% | Tue Dec 22, 7:10 PM ET | pending |
 
-**Kalshi picks:** 0–2, -2.00 units
+**Kalshi picks:** 0–4, -4.00 units
 
 Re-check (Dec 25): the 4 moneyline picks above were priced off the spread through the model's margin distribution. Graded walk-forward 2022–2026, that conversion overstates 3–10.5 point underdogs by about 1.5 points, and against DraftKings' de-vigged moneyline none of these clears the bar. Winner contracts are now priced off the books' moneyline. These stay in the record as posted.
 

@@ -1,1 +1,2 @@
 season,game_id,kickoff,game,home_team,away_team,market,ticker,contract,side,strike,team_is_home,bet,ask,depth,fee,cost,model,edge,ev,center,posted_at,status,final,result,units,anchor
+2026,401874423,2026-12-28 19:00:00+00:00,Army vs Virginia Tech,Virginia Tech,Army,winner,aec-cfb-army-vtech-2026-12-28,Army,no,0.0,False,Virginia Tech to win,0.515,2603.64,0.0275,0.5425,0.5613,0.0188,0.0347,,2026-12-26T20:41:53.984715+00:00,posted,,,,moneyline (consensus of 2 books)
