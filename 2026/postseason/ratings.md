@@ -1,6 +1,6 @@
 # 2026 · Postseason ratings
 
-Lines as of Sat Dec 26, 3:43 PM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
+Lines as of Sun Dec 27, 8:44 AM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
 
 | Kickoff | Game | Line | Model | Win % | SP+ | BCF | Early O/U | Now | Model total | Final |
 |---|---|---|---|---:|---|---|---:|---:|---:|---|
@@ -25,10 +25,10 @@ Lines as of Sat Dec 26, 3:43 PM ET. Model = SP+ and BCF Toys FEI blended with th
 | Thu Dec 24, 2:30 PM ET | Wyoming vs Tulane | Wyoming −1.5 | Wyoming by 1.6 | 52% Wyoming | Wyoming by 5.0 | Wyoming by 0.9 | 45.5 | 46.5 | 45.6 | 34–26 |
 | Thu Dec 24, 7:00 PM ET | San Diego State vs UNLV | UNLV −2.5 | UNLV by 2.6 | 54% UNLV | UNLV by 6.1 | UNLV by 0.7 | 51.5 | 50.8 | 51.2 | 25–47 |
 | Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | Northwestern −2.5 | Northwestern by 2.6 | 54% Northwestern | Northwestern by 1.7 | Northwestern by 9.1 | 42.5 | 42.8 | 44.1 | 14–20 |
-| Sat Dec 26, 2:00 PM ET | James Madison vs Pittsburgh | James Madison −4.5 | James Madison by 4.9 | 63% James Madison | James Madison by 10.5 | James Madison by 1.4 | 51.5 | 51.5 | 51.2 |  |
-| Sat Dec 26, 3:30 PM ET | Illinois vs North Carolina | North Carolina −6.5 | North Carolina by 6.2 | 66% North Carolina | Illinois by 0.2 | North Carolina by 0.7 | 48.5 | 47.8 | 49.4 |  |
-| Sat Dec 26, 5:30 PM ET | Marshall vs Central Michigan | Marshall −3.5 | Marshall by 3.4 | 60% Marshall | Marshall by 2.4 | Central Michigan by 0.1 | 48.5 | 46.5 | 48.6 |  |
-| Sat Dec 26, 7:30 PM ET | Minnesota vs UCF | UCF −3 | UCF by 3.0 | 57% UCF | UCF by 3.5 | Minnesota by 0.6 | 41.5 | 41.5 | 42.9 |  |
+| Sat Dec 26, 2:00 PM ET | James Madison vs Pittsburgh | James Madison −4.5 | James Madison by 4.9 | 63% James Madison | James Madison by 10.5 | James Madison by 1.4 | 51.5 | 51.5 | 51.2 | 31–17 |
+| Sat Dec 26, 3:30 PM ET | Illinois vs North Carolina | North Carolina −6.5 | North Carolina by 6.2 | 66% North Carolina | Illinois by 0.2 | North Carolina by 0.7 | 48.5 | 47.8 | 49.4 | 35–14 |
+| Sat Dec 26, 5:30 PM ET | Marshall vs Central Michigan | Marshall −3.5 | Marshall by 3.4 | 60% Marshall | Marshall by 2.4 | Central Michigan by 0.1 | 48.5 | 46.5 | 48.6 | 41–24 |
+| Sat Dec 26, 7:30 PM ET | Minnesota vs UCF | UCF −3 | UCF by 3.0 | 57% UCF | UCF by 3.5 | Minnesota by 0.6 | 41.5 | 41.5 | 42.9 | 3–24 |
 | Mon Dec 28, 2:00 PM ET | Army vs Virginia Tech | Virginia Tech −2.5 | Virginia Tech by 2.2 | 53% Virginia Tech | Virginia Tech by 1.4 | — | 50.5 | 49.5 | 51.8 |  |
 | Mon Dec 28, 5:00 PM ET | Duke vs Arizona | Arizona −5.5 | Arizona by 5.3 | 64% Arizona | Arizona by 11.2 | — | 51.5 | 51.2 | 52.1 |  |
 | Tue Dec 29, 2:00 PM ET | East Carolina vs South Carolina | South Carolina −14.5 | South Carolina by 14.4 | 82% South Carolina | South Carolina by 13.2 | — | 45.5 | 46.8 | 45.8 |  |
