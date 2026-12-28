@@ -10,4 +10,5 @@ data/models/*
 !data/models/*.json
 reports/*.png
 reports/*.csv
+!reports/trials.csv
 reports/*.json

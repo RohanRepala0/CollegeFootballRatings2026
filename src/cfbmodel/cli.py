@@ -349,6 +349,42 @@ def check(season: int = typer.Option(...)):
 
 
 @app.command()
+def audit(season: int = typer.Option(...), github: bool = typer.Option(True, help="read GitHub's push times"),
+          report: bool = typer.Option(True, help="write reports/audit_<date>.md")):
+    """Leak and timing audit before a backtest or live record is trusted: twin games, stamps before
+    kickoff (live picks by GitHub's push clock), walk-forward, and whether any input predicts what the
+    close missed (reports/audit_<date>.md; exits 1 on an error)."""
+    from . import audit as au
+
+    s = config.settings()["backtest"]
+    seasons = sorted(set(s["seasons"]) | {season})
+    res = au.run(_con(), seasons, season, config.ROOT, config.ROOT / "data" / "models" / "params.json", github)
+    typer.echo(res["findings"].drop(columns="examples").to_string(index=False))
+    if report:
+        path = au.write_report(res, config.REPORTS_DIR / f"audit_{pd.Timestamp.now(tz='UTC'):%Y-%m-%d}.md")
+        typer.echo(f"wrote {path.relative_to(config.ROOT)}")
+    if (res["findings"].severity == "error").any():
+        raise typer.Exit(1)
+
+
+@app.command()
+def review(season: int = typer.Option(...), venues: bool = typer.Option(True, help="read venue settlements"),
+           report: bool = typer.Option(True, help="write reports/review_<date>.md")):
+    """Reviewer: recompute the README record from the rows, regrade every pick from the final score, and check
+    each venue pick against the venue's own settlement (reports/review_<date>.md; exits 1 on a mismatch)."""
+    from . import review as rv
+
+    res = rv.run(_con(), season, config.ROOT, venues)
+    typer.echo(res["findings"].drop(columns="examples").to_string(index=False))
+    typer.echo(res["record"].to_string(index=False))
+    if report:
+        path = rv.write_report(res, config.REPORTS_DIR / f"review_{pd.Timestamp.now(tz='UTC'):%Y-%m-%d}.md")
+        typer.echo(f"wrote {path.relative_to(config.ROOT)}")
+    if (res["findings"].severity == "error").any():
+        raise typer.Exit(1)
+
+
+@app.command()
 def grade():
     """Win chances graded like a forecast: walk-forward log loss and Brier next to baselines and the
     de-vigged closing moneyline (reports/grading_<date>.md)."""

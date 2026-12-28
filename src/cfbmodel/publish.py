@@ -29,7 +29,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
-from . import config
+from . import config, review
 from .backtest import BacktestConfig
 from .conventions import american_to_decimal, bet_outcome
 from .db import utcnow
@@ -214,6 +214,12 @@ def _record_line(b: pd.DataFrame) -> str:
         return "no results yet"
     w, l, p = (g.result == "win").sum(), (g.result == "loss").sum(), (g.result == "push").sum()
     return f"{w}–{l}{f'–{p}' if p else ''}, {g.units.sum():+.2f} units"
+
+
+def _record_row(label: str, b: pd.DataFrame, sc: pd.DataFrame) -> str:
+    st = review.summary(b, sc)
+    return (f"| {label} | {len(b)} | {_record_line(b)} | {review.past_number_cell(st)} | "
+            f"{review.luck_cell(st)} |")
 
 
 def _week_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, week: int) -> str:
@@ -594,6 +600,9 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
     posted, backfilled = everything[everything.status == "posted"], everything[everything.status == "backfilled"]
     k_path = sdir / POST_DIR / "kalshi.csv"
     kal = pd.read_csv(k_path, keep_default_na=False, na_values=[""]) if k_path.exists() else pd.DataFrame()
+    pm_path = sdir / POST_DIR / "polymarket.csv"
+    pmk = pd.read_csv(pm_path, keep_default_na=False, na_values=[""]) if pm_path.exists() else pd.DataFrame()
+    sc = review.scores(con, season)
     real = real_bets(con, season)
     real_line = "none logged yet" if real.empty else _record_line(real.rename(columns={"profit": "units"}))
     charts = season_charts(allb, sdir / "charts", season) if len(allb) else []
@@ -601,12 +610,18 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
              "Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with the betting market. Each "
              "week folder holds that week's signals (README.md, bets.csv) and the model's ratings for every game "
              "(ratings.md, ratings.csv).\n",
-             "## Record\n", "| | Signals | Record |", "|---|---:|---|",
-             f"| Live, posted before kickoff | {len(posted)} | {_record_line(posted)} |",
-             f"| Backtest, out-of-sample | {len(backfilled)} | {_record_line(backfilled)} |",
-             *([f"| Kalshi picks, live ([postseason](postseason/)) | {len(kal)} | {_record_line(kal)} |"]
-               if len(kal) else []),
-             f"| Real bets logged (`cfb log-bet`) | {len(real)} | {real_line} |\n"]
+             "## Record\n", "| | Signals | Record | Points past the number | Luck did as well |",
+             "|---|---:|---|---:|---:|",
+             _record_row("Live, posted before kickoff", posted, sc),
+             _record_row("Backtest, out-of-sample", backfilled, sc),
+             *([_record_row("Kalshi picks, live ([postseason](postseason/))", kal, sc)] if len(kal) else []),
+             *([_record_row("Polymarket US picks, live ([postseason](postseason/))", pmk, sc)] if len(pmk) else []),
+             f"| Real bets logged (`cfb log-bet`) | {len(real)} | {real_line} | | |\n",
+             "Points past the number: the average points each graded pick cleared (+) or missed (-) its line by, "
+             "with a 95% range; steadier than a win-loss record on a small sample. Luck did as well: how often a "
+             "bettor with no edge, buying the same picks at the same prices, made at least as many units (20,000 "
+             "runs); under 5% would be hard to put down to luck. Both are recomputed by `cfb review`, which also "
+             "checks every venue pick against the venue's own settlement.\n"]
     parts += _season_status(con, season, weeks)
     parts += [picture(f"charts/{c}", f"{season} {c} units") for c in charts]
     parts += ["Live signals are frozen when posted and graded at the price shown. Backtest weeks apply the same rules "

@@ -118,6 +118,8 @@ cfb venues --season 2026                  # shop each winner price across Kalshi
 cfb gaps                                  # books vs Polymarket US at kickoff, by size of gap (reports/gaps_<date>.md)
 cfb check --season 2026                   # count, twins, blanks: data checks before the model (exit 1 on an error)
 cfb gameday --season 2026                 # price Kalshi + Polymarket US once, post both, grade, save quotes
+cfb review --season 2026                  # recompute the README record from the rows; check grades against Kalshi and Polymarket US
+cfb audit --season 2026                   # leaks and timing: every live pick pushed before kickoff, no input that knows the result
 cfb load-quotes                           # put the tracked quote files (data/quotes/) back in the database
 cfb status                                # row counts, CFBD calls this month
 cfb ingest-csc --fresh                    # CSC NIL Go + revenue-share percentiles (see below)
@@ -151,9 +153,29 @@ round) through the title game:
 3. It prices Kalshi and Polymarket US, posts any new frozen pick to `2026/postseason/kalshi.csv` or
    `polymarket.csv`, and grades what finished.
 4. It saves every quote to `data/quotes/2026/`, so the time from posting to kickoff can be studied later.
+5. `cfb review` recomputes the README's record from the pick files, regrades every pick from the final
+   score, and checks each venue pick against the venue's own settlement (Kalshi's result and the number it
+   settled on; Polymarket US's resolution).
+6. `cfb audit` checks that every live pick reached GitHub before kickoff (GitHub's push time, a clock this
+   repository does not control) and that no model input predicts what the closing line missed.
 
 Each run is committed and pushed, and the commit time is the posting record. The database is not in
 git; a machine without it rebuilds it first with `scripts/rebuild_db.sh` (about 30 CFBD calls).
+
+## How results are judged
+
+Working rules for anyone, person or agent, are in [CLAUDE.md](CLAUDE.md), adapted from Kitty Research
+Lab's Agent School (MIT). In short:
+
+- An idea is written in [rules/](rules/) and pushed before the data that judges it is looked at.
+  [R001](rules/R001_live_venue_picks.md) registers the live Kalshi and Polymarket US rule: it needs 1,000
+  graded picks before it gets a verdict, so a bowl season reads TOO FEW.
+- The deciding measure is points past the number, with win-loss and units beside it, and every record
+  shows how often luck alone does as well.
+- Every test, failed ones included, is a line in [reports/trials.csv](reports/trials.csv).
+- `cfb audit` ([latest](reports/audit_2026-12-28.md)) and `cfb review` ([latest](reports/review_2026-12-28.md))
+  run after every game-day run. Skills for agents are in `.claude/skills/`: `leak-audit`,
+  `review-a-result`, `register-a-rule` and `bowl-news-leads`.
 
 ## Conventions
 

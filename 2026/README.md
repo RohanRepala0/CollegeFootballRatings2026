@@ -4,12 +4,15 @@ Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with th
 
 ## Record
 
-| | Signals | Record |
-|---|---:|---|
-| Live, posted before kickoff | 15 | 7–4, +2.36 units |
-| Backtest, out-of-sample | 106 | 52–53–1, -5.73 units |
-| Kalshi picks, live ([postseason](postseason/)) | 17 | 1–4, -2.19 units |
-| Real bets logged (`cfb log-bet`) | 0 | none logged yet |
+| | Signals | Record | Points past the number | Luck did as well |
+|---|---:|---|---:|---:|
+| Live, posted before kickoff | 15 | 7–4, +2.36 units | +4.5 ± 8.0 | 27% |
+| Backtest, out-of-sample | 106 | 52–53–1, -5.73 units | -0.6 ± 3.2 | 58% |
+| Kalshi picks, live ([postseason](postseason/)) | 17 | 1–4, -2.19 units | -9.6 ± 14.9 | 70% |
+| Polymarket US picks, live ([postseason](postseason/)) | 1 | no results yet | – | – |
+| Real bets logged (`cfb log-bet`) | 0 | none logged yet | | |
+
+Points past the number: the average points each graded pick cleared (+) or missed (-) its line by, with a 95% range; steadier than a win-loss record on a small sample. Luck did as well: how often a bettor with no edge, buying the same picks at the same prices, made at least as many units (20,000 runs); under 5% would be hard to put down to luck. Both are recomputed by `cfb review`, which also checks every venue pick against the venue's own settlement.
 
 ## Season status
 
