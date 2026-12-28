@@ -1,6 +1,6 @@
 # 2026 · Postseason ratings
 
-Lines as of Mon Dec 28, 8:42 AM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
+Lines as of Mon Dec 28, 3:43 PM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
 
 | Kickoff | Game | Line | Model | Win % | SP+ | BCF | Early O/U | Now | Model total | Final |
 |---|---|---|---|---:|---|---|---:|---:|---:|---|

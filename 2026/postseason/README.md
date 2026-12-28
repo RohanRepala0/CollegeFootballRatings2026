@@ -52,8 +52,9 @@ Contracts on Kalshi whose ask is below the model's probability by at least 1.5 p
 | Tue Dec 29, 9:00 PM ET | Houston vs Oregon | **Oregon -6.5** | YES on 'Oregon wins by over 6.5 points' | 39¢ | 43.3% | +6.6% | Sun Dec 27, 8:42 AM ET | pending |
 | Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | **Louisville to win** | NO on 'Auburn' | 29¢ | 31.9% | +5.0% | Tue Dec 22, 7:13 PM ET | pending |
 | Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | **Penn State to win** | NO on 'Kentucky' | 41¢ | 44.9% | +5.2% | Tue Dec 22, 7:10 PM ET | pending |
-| Wed Dec 30, 7:30 PM ET | Miami vs Utah | **Under 54.5** | NO on 'Over 54.5 points' | 35¢ | 38.5% | +5.3% | Sat Dec 26, 8:42 AM ET | pending |
 | Wed Dec 30, 7:30 PM ET | Miami vs Utah | **Miami -6.5** | YES on 'Miami (FL) wins by over 6.5 points' | 32¢ | 35.3% | +5.2% | Mon Dec 28, 8:42 AM ET | pending |
+| Wed Dec 30, 7:30 PM ET | Miami vs Utah | **Under 54.5** | NO on 'Over 54.5 points' | 35¢ | 38.5% | +5.3% | Sat Dec 26, 8:42 AM ET | pending |
+| Thu Dec 31, 2:00 PM ET | SMU vs UCLA | **SMU to win** | NO on 'UCLA' | 27¢ | 31.9% | +12.4% | Mon Dec 28, 3:42 PM ET | pending |
 | Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | **Under 61.5** | NO on 'Over 61.5 points' | 41¢ | 48.3% | +13.2% | Sat Dec 26, 3:41 PM ET | pending |
 | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | **Over 42.5** | YES on 'Over 42.5 points' | 50¢ | 54.7% | +5.8% | Tue Dec 22, 7:10 PM ET | pending |
 | Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | **Wake Forest -2.5** | YES on 'Wake Forest wins by over 2.5 points' | 35¢ | 40.4% | +10.4% | Sun Dec 27, 8:42 AM ET | pending |
