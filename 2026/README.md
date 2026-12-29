@@ -6,10 +6,10 @@ Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with th
 
 | | Signals | Record | Points past the number | Luck did as well |
 |---|---:|---|---:|---:|
-| Live, posted before kickoff | 15 | 7–4, +2.36 units | +4.5 ± 8.0 | 27% |
+| Live, posted before kickoff | 15 | 8–4, +3.27 units | +4.2 ± 7.3 | 19% |
 | Backtest, out-of-sample | 106 | 52–53–1, -5.73 units | -0.6 ± 3.2 | 58% |
-| Kalshi picks, live ([postseason](postseason/)) | 18 | 1–4, -2.19 units | -9.6 ± 14.9 | 70% |
-| Polymarket US picks, live ([postseason](postseason/)) | 2 | no results yet | – | – |
+| Kalshi picks, live ([postseason](postseason/)) | 19 | 2–5, -2.00 units | -8.9 ± 11.0 | 62% |
+| Polymarket US picks, live ([postseason](postseason/)) | 2 | 0–1, -1.00 units | -16.0 | 100% |
 | Real bets logged (`cfb log-bet`) | 0 | none logged yet | | |
 
 Points past the number: the average points each graded pick cleared (+) or missed (-) its line by, with a 95% range; steadier than a win-loss record on a small sample. Luck did as well: how often a bettor with no edge, buying the same picks at the same prices, made at least as many units (20,000 runs); under 5% would be hard to put down to luck. Both are recomputed by `cfb review`, which also checks every venue pick against the venue's own settlement.
@@ -17,8 +17,8 @@ Points past the number: the average points each graded pick cleared (+) or misse
 ## Season status
 
 Regular season: Weeks 1–15 are final and every week has a folder (775 FBS-vs-FBS games rated and graded).
-Postseason: 25 of 44 bowl and playoff games played; see [postseason/](postseason/).
-Still to play: 19 bowl and playoff games (Dec 28 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
+Postseason: 27 of 44 bowl and playoff games played; see [postseason/](postseason/).
+Still to play: 17 bowl and playoff games (Dec 29 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/cumulative-dark.png">
@@ -51,7 +51,7 @@ Live signals are frozen when posted and graded at the price shown. Backtest week
 | [Week 13](week-13/) | 12 | 3–9, -6.27 units | backtest |
 | [Week 14](week-14/) | 1 | 1–0, +0.91 units | backtest |
 | [Week 15](week-15/) | 2 | 2–0, +1.82 units | backtest |
-| [Postseason](postseason/) (bowls, playoff) | 7 | 1–2, -1.09 units | live + backtest |
+| [Postseason](postseason/) (bowls, playoff) | 7 | 2–2, -0.18 units | live + backtest |
 
 ## Full season by rule, Weeks 1–15
 
