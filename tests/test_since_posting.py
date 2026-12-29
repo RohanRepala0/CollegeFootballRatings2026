@@ -39,5 +39,10 @@ def test_latest_quote_and_flag(con):
     assert "no quote" in next(line for line in md.splitlines() if "Louisville +7.5" in line)
 
 
+def test_blank_result_from_grade_counts_as_open(con):
+    p = _picks().assign(result=["", "", "", "win"])                     # what kalshi.grade writes
+    assert set(publish.since_posting(con, p, "kalshi", NOW).bet) == {"Louisville to win", "Penn State to win"}
+
+
 def test_nothing_open_writes_nothing(con):
     assert publish._since_posting_md(publish.since_posting(con, _picks().iloc[[2]], "kalshi", NOW)) == []

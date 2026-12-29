@@ -437,7 +437,8 @@ def since_posting(con: duckdb.DuckDBPyConnection, picks: pd.DataFrame | None, ve
     now = pd.Timestamp(now).tz_convert("UTC")
     p = picks.copy()
     p["kickoff"] = pd.to_datetime(p.kickoff, utc=True)
-    p = p[(p.status == "posted") & p.result.isna() & (p.kickoff > now)]
+    open_ = p.result.fillna("").astype(str).str.strip() == ""      # grade() writes "" for an ungraded pick
+    p = p[(p.status == "posted") & open_ & (p.kickoff > now)]
     if p.empty:
         return pd.DataFrame(columns=cols)
     ids = sorted(set(p.ticker.astype(str)))
