@@ -407,14 +407,29 @@ def _kalshi_md(k: pd.DataFrame | None) -> list[str]:
              "at most one margin and one total pick per game. The model is the sportsbook consensus blended with the "
              "sources, so an edge here mostly means Kalshi prices the game differently from the books. Graded at the "
              "price posted, 1 unit risked per pick. Not backtested on Kalshi's own price history.\n",
-             "| Kickoff | Game | Bet | Kalshi contract | Ask | Model | EV | Posted | Result |",
-             "|---|---|---|---|---:|---:|---:|---|---|"]
+             "| Kickoff | Game | Bet | Kalshi contract | Ask | Model | EV | Posted | Close | CLV | Result |",
+             "|---|---|---|---|---:|---:|---:|---|---:|---:|---|"]
+    has_clv = "clv" in k
     for r in k.sort_values("kickoff").itertuples():
         res = {"win": "✅ W", "loss": "❌ L"}.get(r.result, "pending")
         res = f"{res} ({r.units:+.2f}) · {r.final}" if r.result else res
+        close = f"{r.close * 100:.1f}¢" if has_clv and pd.notna(r.close) else "—"
+        clv = f"{r.clv * 100:+.1f}¢" if has_clv and pd.notna(r.clv) else "—"
         parts.append(f"| {_et(r.kickoff)} | {r.game} | **{r.bet}** | {r.side.upper()} on '{r.contract}' | "
-                     f"{r.ask * 100:.0f}¢ | {r.model:.1%} | {r.ev:+.1%} | {_et(r.posted_at)} | {res} |")
+                     f"{r.ask * 100:.0f}¢ | {r.model:.1%} | {r.ev:+.1%} | {_et(r.posted_at)} | {close} | {clv} | {res} |")
     parts.append(f"\n**Kalshi picks:** {_record_line(k)}\n")
+    if has_clv:
+        from .evidence import mean_se
+
+        c = k[k.clv.notna()]
+        if len(c):
+            m, se = mean_se(c.clv, c.game_id)
+            parts.append(f"**Closing-line value** (rule [R004](../../rules/R004_closing_line_value.md); running, not "
+                         f"read: TOO FEW until 30 picks with a close on 10 games): {len(c)} picks on "
+                         f"{c.game_id.nunique()} games, mean {m * 100:+.1f}¢ ± {1.96 * se * 100:.1f}¢; "
+                         f"{int((c.clv > 0).sum())} of {len(c)} beat the close. **Close** is Kalshi's mid for our side "
+                         "in the minute before kickoff; **CLV** is the close minus the ask paid. Paper lanes run beside "
+                         "these picks at the same prices: [sandbox.md](sandbox.md).\n")
     old_ml = k[(k.market == "winner") & (k.get("anchor", pd.Series("model", index=k.index)).fillna("model") == "model")]
     if len(old_ml):
         parts.append(f"Re-check (Dec 25): the {len(old_ml)} moneyline picks above were priced off the spread through "
@@ -623,6 +638,10 @@ def publish_postseason(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, seas
         kalshi["kickoff"] = pd.to_datetime(kalshi.kickoff, utc=True)
         kalshi = grade(kalshi, con)
         kalshi.reindex(columns=COLS).to_csv(k_path, index=False)
+        from .closes import read as read_closes
+        from .closes import with_clv
+
+        kalshi = with_clv(kalshi, read_closes(out / "closes.csv"), "kalshi")
     p_path = out / "polymarket.csv"
     poly = None
     if p_path.exists():

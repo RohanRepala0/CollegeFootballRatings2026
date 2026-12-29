@@ -302,6 +302,15 @@ def gameday(season: int = typer.Option(...)):
                    else f"no new {venue} pick clears the bar")
     g = out["graded"]
     typer.echo(f"graded this run:\n{g.to_string(index=False)}" if len(g) else "nothing newly graded")
+    sbn = out.get("sandbox_new")
+    if sbn is not None and len(sbn):
+        typer.echo(f"sandbox (paper, not posted): {len(sbn)} new lane picks: "
+                   + ", ".join(f"{lane} {n}" for lane, n in sbn.lane.value_counts().items()))
+    if out.get("unmatched"):
+        typer.echo(f"Kalshi events matching no FBS postseason game ({len(out['unmatched'])}, skipped, never guessed): "
+                   + "; ".join(u["title"] for u in out["unmatched"][:8]))
+    for w in out.get("warnings", []):
+        typer.echo(f"WARN {w}")
     for e in out["errors"]:
         typer.echo(f"ERROR {e}")
     if out["errors"]:

@@ -20,7 +20,7 @@ from . import config
 from .backtest import BacktestConfig
 
 QUOTES_DIR = config.DATA_DIR / "quotes"
-GRADED = ("kalshi.csv", "polymarket.csv", "futures.csv", "bets.csv")
+GRADED = ("kalshi.csv", "polymarket.csv", "futures.csv", "bets.csv")   # sandbox.csv is paper: not reported as graded
 _KEYS = ("season", "week", "game_id", "rule", "market", "ticker", "contract", "side", "line")
 
 
@@ -85,8 +85,10 @@ def newly_graded(before: dict[str, pd.DataFrame], after: dict[str, pd.DataFrame]
 def run(con: duckdb.DuckDBPyConnection, season: int, cfg: BacktestConfig | None = None, now=None,
         root: Path | None = None) -> dict:
     from . import bracket as br
+    from . import closes
     from . import kalshi as k
     from . import polymarket as pm
+    from . import sandbox as sb
     from .publish import POST_DIR, publish_postseason, publish_season_index
 
     cfg = cfg or BacktestConfig.from_settings()
@@ -94,9 +96,13 @@ def run(con: duckdb.DuckDBPyConnection, season: int, cfg: BacktestConfig | None 
     post_dir = (root or config.ROOT) / str(season) / POST_DIR
     post_dir.mkdir(parents=True, exist_ok=True)
     before = _results(post_dir)
-    errors, priced = [], {}
-    for venue, price in (("kalshi", lambda: k.price_open_contracts(con, cfg, season, now=now)),
-                         ("polymarket", lambda: pm.price_open(con, season, now))):
+    errors, warnings, priced, events = [], [], {}, {}
+
+    def kalshi_prices():
+        events.update({s: k.fetch_events(s) for s in k.SERIES})
+        return k.price_open_contracts(con, cfg, season, events=events, now=now)
+
+    for venue, price in (("kalshi", kalshi_prices), ("polymarket", lambda: pm.price_open(con, season, now))):
         try:
             priced[venue] = price()
         except Exception as e:  # noqa: BLE001 -- one venue down must not stop the other
@@ -116,13 +122,37 @@ def run(con: duckdb.DuckDBPyConnection, season: int, cfg: BacktestConfig | None 
     if len(priced) == 2:
         pm.write_venues_page(pm.shop(priced["kalshi"], priced["polymarket"]), post_dir / "venues.md", now)
 
+    # the sandbox (R006): paper lanes from the same Kalshi prices, plus the old blend for bowls; never posted
+    sandbox_new = pd.DataFrame()
+    if "kalshi" in priced:
+        try:
+            blend = k.price_open_contracts(con, cfg, season, events=events, now=now, market_only=set())
+            before_sb = len(pd.read_csv(post_dir / "sandbox.csv")) if (post_dir / "sandbox.csv").exists() else 0
+            rows = sb.record(post_dir / "sandbox.csv", sb.lane_picks(priced["kalshi"], blend, cfg.min_ev), season, now,
+                             con)
+            sandbox_new = rows.iloc[before_sb:]
+        except Exception as e:  # noqa: BLE001 -- the sandbox must never stop a posting run
+            warnings.append(f"sandbox: {type(e).__name__}: {e}")
+    # closing prices (R004) for every pick that has kicked off since the last run
+    try:
+        cl = closes.update(con, season, root=root, now=now)
+        warnings += [f"close not read yet, asked again next run: {b}" for b in cl["blocked"]]
+    except Exception as e:  # noqa: BLE001
+        warnings.append(f"closes: {type(e).__name__}: {e}")
+
     fut = post_dir / "futures.csv"
     if fut.exists():
         f = pd.read_csv(fut, keep_default_na=False, na_values=[""], float_precision="round_trip")
         if len(f):
             br.grade_futures(f, con, season, br.CFP_2026).reindex(columns=br.FUT_COLS).to_csv(fut, index=False)
+    try:
+        sb.write_page(sb.build(con, season, post_dir), post_dir / "sandbox.md", now)
+    except Exception as e:  # noqa: BLE001
+        warnings.append(f"sandbox page: {type(e).__name__}: {e}")
     if root is None:
         publish_postseason(con, cfg, season)
         publish_season_index(con, season, cfg=cfg)
+    unmatched = priced["kalshi"].attrs.get("unmatched", []) if "kalshi" in priced else []
     return {"now": now, "quotes": q.groupby("venue").size().to_dict() if len(q) else {}, "quote_file": quote_file,
-            "new": new, "graded": newly_graded(before, _results(post_dir)), "errors": errors}
+            "new": new, "graded": newly_graded(before, _results(post_dir)), "errors": errors,
+            "warnings": warnings, "sandbox_new": sandbox_new, "unmatched": unmatched}

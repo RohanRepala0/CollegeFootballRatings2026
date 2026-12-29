@@ -128,8 +128,13 @@ def contract_outcome(market: str, strike: float, team_is_home: bool | None, side
 
 
 def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int,
-                         events: dict[str, list[dict]] | None = None, now=None) -> pd.DataFrame:
-    """Every open Kalshi winner/spread/total contract on an upcoming FBS postseason game, both sides."""
+                         events: dict[str, list[dict]] | None = None, now=None,
+                         market_only: set[int] | None = None) -> pd.DataFrame:
+    """Every open Kalshi winner/spread/total contract on an upcoming FBS postseason game, both sides.
+
+    `market_only` overrides which games are priced from the market alone (default: the live rule's,
+    `bowls.market_only_ids`); the sandbox's `blend_bowls` lane passes an empty set. Kalshi events that match
+    no game are listed in the frame's `attrs["unmatched"]`, never dropped silently."""
     from .record import week_picks
     from .weekly import bet_card, load_production
 
@@ -146,7 +151,8 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
     dd = dd[dd.season < season]
     tdist = totals.make(totals.best_model(dd, c2.distribution_metric, min_train=max(1, dd.season.nunique() - 2))).fit(
         dd.center.values, dd.total.values)
-    market_only = bowls.market_only_ids(con, season, "postseason")
+    if market_only is None:
+        market_only = bowls.market_only_ids(con, season, "postseason")
     wp = week_picks(con, cp, season, 1, "postseason", market_only=market_only)
     wp = wp.set_index("game_id") if len(wp) else wp
     card = bet_card(con, season, 1, params, dist, season_type="postseason", market_only=market_only)
@@ -157,14 +163,18 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
     team_id = _resolver(con)
     ml = book_win_probs(con)
     events = events or {s: fetch_events(s) for s in SERIES}
-    rows = []
+    rows, unmatched = [], []
     for series, evs in events.items():
         market = SERIES[series]
         for e in evs:
             names = [x.strip() for x in re.sub(r":.*$", "", e.get("title", "")).split(" vs ")]
             ids = {team_id(n) for n in names}
             gid = next((g for g, r in games.iterrows() if {int(r.home_id), int(r.away_id)} == ids), None)
-            if gid is None or gid not in home.index or pd.Timestamp(games.loc[gid, "start_date"]) <= now:
+            if gid is None:
+                unmatched.append({"series": series, "event": e.get("event_ticker", ""), "title": e.get("title", ""),
+                                  "why": "no FBS postseason game with these two teams"})
+                continue
+            if gid not in home.index or pd.Timestamp(games.loc[gid, "start_date"]) <= now:
                 continue
             g = games.loc[gid]
             M = float(home.loc[gid, "model_margin"])
@@ -222,7 +232,9 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
                         # the bet pays when the market's underdog does better than expected
                         "dog_side": bool(market != "total" and anchor == "model"
                                          and ((M if is_home else -M) < 0) == (side == "yes"))})
-    return pd.DataFrame(rows)
+    out = pd.DataFrame(rows)
+    out.attrs["unmatched"] = unmatched
+    return out
 
 
 def picks(priced: pd.DataFrame, min_ev: float = 0.02, min_edge: float = MIN_EDGE,
