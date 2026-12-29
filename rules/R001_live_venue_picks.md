@@ -59,4 +59,8 @@ it does not decide this rule.
 
 ## Amendments
 
-(none)
+2026-12-29: after R002 and R003 (NO EDGE SHOWN for the ratings in non-playoff bowl games), the live rule
+prices non-playoff bowl spreads and totals from the market alone, with the ratings weight at zero
+(`src/cfbmodel/bowls.py`). Thresholds, fees and the one-pick-per-family limit are unchanged. Picks posted
+before and after the commit that records this amendment are two forms of the rule and will be read
+separately when R001 reaches its sample.

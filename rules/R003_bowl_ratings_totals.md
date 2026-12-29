@@ -63,4 +63,9 @@ amendment to R001, and picks after it are counted separately.
 
 ## Amendments
 
-(none)
+2026-12-29, result (run once, `reports/bowl_ratings_2026-12-29.md`): 123 picks, mean points past the closing
+total +0.43 ± 2.93, 61-61-1, -5.55 units at -110, luck 39%. Verdict: NO EDGE SHOWN. Action taken as fixed
+above: non-playoff bowl totals priced from the market alone, from the commit that records this. Beside,
+not decisive: from the early number to the close, bowl totals moved 1.21 ± 0.62 points towards the
+ratings; testing that would be a new rule on unseen games. Departure: the shuffled control's bar was
+corrected after the first run (reporting only; deciding numbers identical).

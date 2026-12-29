@@ -7,7 +7,8 @@ point and overtime counts, so a contract never pushes. NO on a contract wins exa
 
 Pricing. The margin center is the bet card's (latest consensus spread blended with the sources at
 the production alpha); the total center is the latest consensus total blended with the sources at
-the totals closing alpha. Both lean on the market, so an edge here mostly means Kalshi's price
+the totals closing alpha; in non-playoff bowl games both are the market alone (rules R002 and R003:
+the ratings showed no edge there). Both lean on the market, so an edge here mostly means Kalshi's price
 differs from the sportsbook consensus as read through the model's distributions, whose tails were
 checked out of sample to about one probability point. Cost = ask + Kalshi's taker fee,
 0.07 * p * (1 - p) per contract (series fee_type quadratic_with_maker_fees).
@@ -36,7 +37,7 @@ import httpx
 import numpy as np
 import pandas as pd
 
-from . import totals
+from . import bowls, totals
 from .backtest import BacktestConfig
 from .blend import combine, fit_weights
 from .distribution.base import SUPPORT
@@ -145,9 +146,10 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
     dd = dd[dd.season < season]
     tdist = totals.make(totals.best_model(dd, c2.distribution_metric, min_train=max(1, dd.season.nunique() - 2))).fit(
         dd.center.values, dd.total.values)
-    wp = week_picks(con, cp, season, 1, "postseason")
+    market_only = bowls.market_only_ids(con, season, "postseason")
+    wp = week_picks(con, cp, season, 1, "postseason", market_only=market_only)
     wp = wp.set_index("game_id") if len(wp) else wp
-    card = bet_card(con, season, 1, params, dist, season_type="postseason")
+    card = bet_card(con, season, 1, params, dist, season_type="postseason", market_only=market_only)
     home = card[(card.side == "home") & (card.status == "upcoming")].set_index("game_id")
     games = con.execute("""SELECT game_id, home_id, away_id, home_team, away_team, neutral_site, start_date FROM games
                            WHERE season = ? AND season_type = 'postseason' AND home_division = 'fbs'
@@ -169,7 +171,9 @@ def price_open_contracts(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, se
             pmf = dist.pmf(M)
             T = None
             if len(wp) and gid in wp.index and pd.notna(wp.loc[gid, "current_total"]):
-                T = a_close * float(wp.loc[gid, "current_total"]) + (1 - a_close) * float(wp.loc[gid, "F"])
+                now_total = float(wp.loc[gid, "current_total"])
+                # non-playoff bowls: the market alone (rule R003); the spread center M already is (R002)
+                T = now_total if gid in market_only else a_close * now_total + (1 - a_close) * float(wp.loc[gid, "F"])
             tpmf = tdist.pmf(T) if T is not None else None
             for mk in e.get("markets", []):
                 sub = mk.get("yes_sub_title") or ""

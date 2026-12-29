@@ -172,6 +172,13 @@ Lab's Agent School (MIT). In short:
   graded picks before it gets a verdict, so a bowl season reads TOO FEW.
 - The deciding measure is points past the number, with win-loss and units beside it, and every record
   shows how often luck alone does as well.
+- [R002](rules/R002_bowl_ratings_spreads.md) and [R003](rules/R003_bowl_ratings_totals.md) found no edge for
+  SP+ and FEI against the close in non-playoff bowl games, where opt-outs and portal departures make
+  season-long ratings stale ([report](reports/bowl_ratings_2026-12-29.md)). So non-playoff bowl spreads and
+  totals are priced from the market alone (`src/cfbmodel/bowls.py`); playoff games and the regular season
+  keep the blend.
+- Bowl news (opt-outs, portal, injuries, coaching changes) is logged as dated, read-only leads in
+  [2026/postseason/leads.md](2026/postseason/leads.md). It never changes a pick.
 - Every test, failed ones included, is a line in [reports/trials.csv](reports/trials.csv).
 - `cfb audit` ([latest](reports/audit_2026-12-28.md)) and `cfb review` ([latest](reports/review_2026-12-28.md))
   run after every game-day run. Skills for agents are in `.claude/skills/`: `leak-audit`,

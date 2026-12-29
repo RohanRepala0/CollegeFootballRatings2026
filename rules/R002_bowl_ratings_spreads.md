@@ -81,4 +81,8 @@ amendment to R001, and picks after it are counted separately.
 
 ## Amendments
 
-(none)
+2026-12-29, result (run once, `reports/bowl_ratings_2026-12-29.md`): 127 picks, mean points past the closing
+spread -1.59 ± 2.68, 56-69-2, -18.09 units at -110, luck 88%. Verdict: NO EDGE SHOWN. Action taken as
+fixed above: non-playoff bowl spreads priced from the market alone (`src/cfbmodel/bowls.py`), from the
+commit that records this. Departure: the shuffled control's bar was corrected after the first run
+(reporting only; the deciding numbers were identical on the second run).
