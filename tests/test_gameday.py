@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 from test_polymarket import _event, _games
 
-from cfbmodel import db
+from cfbmodel import closes, db, kickoffs
 from cfbmodel import gameday as gd
 from cfbmodel import kalshi as k
 from cfbmodel import polymarket as pm
@@ -13,6 +13,17 @@ BOOKS = {"aec-cfb-vir-nw-2026-12-26": {"yes_ask": 0.38, "yes_depth": 500.0, "no_
 
 def _priced(con):
     return pm.price_open(con, 2026, NOW, events=[_event()], books=BOOKS)
+
+
+@pytest.fixture(autouse=True)
+def offline(con, monkeypatch):
+    """No network in a test: ESPN lists every game at CFBD's time, and Kalshi has no candle."""
+    def espn(client=None, season_type=3):
+        return {int(g): {"kickoff": pd.Timestamp(ko).tz_convert("UTC"), "time_valid": True, "state": "STATUS_SCHEDULED"}
+                for g, ko in con.execute("SELECT game_id, start_date FROM games").fetchall()}
+
+    monkeypatch.setattr(kickoffs, "fetch_espn", espn)
+    monkeypatch.setattr(closes, "fetch_kalshi", lambda *a, **kw: {"status": "no close", "source": "kalshi candlesticks"})
 
 
 def test_quotes_survive_a_new_database(con, tmp_path):
@@ -64,6 +75,19 @@ def test_one_venue_down_still_posts_the_other(con, tmp_path, monkeypatch):
     assert out["errors"] == ["kalshi: RuntimeError: 429"] and out["quotes"] == {"polymarket": 2}
     assert list(out["new"]) == ["polymarket"] and len(out["new"]["polymarket"]) == 1
     assert not (tmp_path / "2026" / "postseason" / "venues.md").exists()
+
+
+def test_kickoff_espn_disputes_gets_no_pick(con, tmp_path, monkeypatch):
+    _games(con)
+    priced = _priced(con)
+    monkeypatch.setattr(k, "price_open_contracts", lambda *a, **kw: priced.copy())
+    monkeypatch.setattr(pm, "price_open", lambda *a, **kw: priced.copy())
+    ko = pd.Timestamp(con.execute("SELECT start_date FROM games WHERE game_id = 9").fetchone()[0]).tz_convert("UTC")
+    monkeypatch.setattr(kickoffs, "fetch_espn", lambda *a, **kw: {9: {"kickoff": ko + pd.Timedelta(hours=1),
+                                                                      "time_valid": True, "state": ""}})
+    out = gd.run(con, 2026, now=NOW, root=tmp_path)
+    assert all(len(r) == 0 for r in out["new"].values()) and list(out["held"].status) == ["mismatch"]
+    assert out["quotes"] == {"kalshi": 2, "polymarket": 2}                  # still priced and saved
 
 
 @pytest.mark.parametrize("before,n", [("", 1), ("loss", 0)])

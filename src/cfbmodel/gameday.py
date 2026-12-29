@@ -85,7 +85,7 @@ def newly_graded(before: dict[str, pd.DataFrame], after: dict[str, pd.DataFrame]
 def run(con: duckdb.DuckDBPyConnection, season: int, cfg: BacktestConfig | None = None, now=None,
         root: Path | None = None) -> dict:
     from . import bracket as br
-    from . import closes
+    from . import closes, health, kickoffs
     from . import kalshi as k
     from . import polymarket as pm
     from . import sandbox as sb
@@ -114,10 +114,17 @@ def run(con: duckdb.DuckDBPyConnection, season: int, cfg: BacktestConfig | None 
         con.unregister("_q")
     quote_file = export_quotes(q, season, now, root=(root / "data" / "quotes") if root else None)
 
+    # a pick is posted only on a kickoff ESPN confirms (kickoffs.py); a held game is priced again next run
+    chk, warn = kickoffs.run(con, season, post_dir, now)
+    if warn:
+        warnings.append(warn)
+    hold = kickoffs.held(chk)
     new = {}
     for venue, poster, name in (("kalshi", k.post, "kalshi.csv"), ("polymarket", pm.post, "polymarket.csv")):
         if venue in priced:
-            rows = poster(con, cfg, season, post_dir / name, now=now, priced=priced[venue])
+            p = priced[venue]
+            p = p[~p.game_id.isin(hold)] if len(p) and hold else p
+            rows = poster(con, cfg, season, post_dir / name, now=now, priced=p)
             new[venue] = rows[rows.posted_at.astype(str) == now.isoformat()] if len(rows) else rows
     if len(priced) == 2:
         pm.write_venues_page(pm.shop(priced["kalshi"], priced["polymarket"]), post_dir / "venues.md", now)
@@ -149,10 +156,19 @@ def run(con: duckdb.DuckDBPyConnection, season: int, cfg: BacktestConfig | None 
         sb.write_page(sb.build(con, season, post_dir), post_dir / "sandbox.md", now)
     except Exception as e:  # noqa: BLE001
         warnings.append(f"sandbox page: {type(e).__name__}: {e}")
+    try:
+        lights = health.check(con, season, post_dir, now)
+        health.write(lights, post_dir / "health.md", now)
+        warnings += [f"health: {r['check']}: {r['detail']}" for r in lights if r["status"] in ("FAULT", "BLOCKED")]
+    except Exception as e:  # noqa: BLE001
+        warnings.append(f"health: {type(e).__name__}: {e}")
     if root is None:
         publish_postseason(con, cfg, season)
         publish_season_index(con, season, cfg=cfg)
     unmatched = priced["kalshi"].attrs.get("unmatched", []) if "kalshi" in priced else []
+    covered = set(priced["kalshi"].game_id) if "kalshi" in priced and len(priced["kalshi"]) else set()
+    no_market = chk[~chk.game_id.isin(covered)].game.tolist() if "kalshi" in priced and len(chk) else []
     return {"now": now, "quotes": q.groupby("venue").size().to_dict() if len(q) else {}, "quote_file": quote_file,
             "new": new, "graded": newly_graded(before, _results(post_dir)), "errors": errors,
-            "warnings": warnings, "sandbox_new": sandbox_new, "unmatched": unmatched}
+            "warnings": warnings, "sandbox_new": sandbox_new, "unmatched": unmatched,
+            "held": chk[chk.status.isin(kickoffs.HOLD)], "no_kalshi_market": no_market}

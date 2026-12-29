@@ -64,3 +64,12 @@ prices non-playoff bowl spreads and totals from the market alone, with the ratin
 (`src/cfbmodel/bowls.py`). Thresholds, fees and the one-pick-per-family limit are unchanged. Picks posted
 before and after the commit that records this amendment are two forms of the rule and will be read
 separately when R001 reaches its sample.
+
+2026-12-29 (second): a pick is posted only on a kickoff that ESPN's scoreboard confirms. Each game-day run
+checks every upcoming game's CFBD start time against ESPN's (`src/cfbmodel/kickoffs.py`, written to
+`2026/postseason/kickoffs.csv`). If ESPN lists the game more than 15 minutes from CFBD's time, does not list
+it, or has not set its time, that game gets no new pick in that run; it is priced again in the next one. If
+ESPN cannot be reached, CFBD's time is used alone and the run says so. On the first check (Dec 29) all 44
+FBS postseason games were on ESPN under their CFBD ids, and one differed: Arizona State vs Washington, already
+played, ESPN 10 minutes later than CFBD. Prices, thresholds and the selection are unchanged. This changes
+only which games may get a pick, not how picks are judged.

@@ -324,6 +324,13 @@ def run(con: duckdb.DuckDBPyConnection, seasons: list[int], live_season: int, ro
                                  "schedule, not recorded at publication: check 5 is what guards those inputs"))
     picks, pick_findings = live_pick_timing(root, live_season, use_github)
     findings += pick_findings
+    # the record is append-only, and registered rules are only amended (git history, no database)
+    from .ledger_check import run as ledger_run
+
+    try:
+        findings += ledger_run(root)
+    except (subprocess.CalledProcessError, FileNotFoundError) as e:
+        findings.append(_finding("posted rows never changed", "blocked", 0, f"git history unreadable: {type(e).__name__}"))
 
     # 3
     from .backtest import BacktestConfig

@@ -309,11 +309,45 @@ def gameday(season: int = typer.Option(...)):
     if out.get("unmatched"):
         typer.echo(f"Kalshi events matching no FBS postseason game ({len(out['unmatched'])}, skipped, never guessed): "
                    + "; ".join(u["title"] for u in out["unmatched"][:8]))
+    held = out.get("held")
+    if held is not None and len(held):
+        typer.echo("held, kickoff not confirmed by ESPN (priced again next run): "
+                   + "; ".join(f"{r.game} ({r.status}{'' if pd.isna(r.diff_min) else f', {r.diff_min:+.0f} min'})"
+                               for r in held.itertuples()))
+    if out.get("no_kalshi_market"):
+        typer.echo(f"upcoming games with no open Kalshi market ({len(out['no_kalshi_market'])}): "
+                   + "; ".join(out["no_kalshi_market"][:10]))
     for w in out.get("warnings", []):
         typer.echo(f"WARN {w}")
     for e in out["errors"]:
         typer.echo(f"ERROR {e}")
     if out["errors"]:
+        raise typer.Exit(1)
+
+
+@app.command()
+def health(season: int = typer.Option(2026, help="Season.")):
+    """Health lights: inputs fresh, a run before every game day, kickoffs confirmed, every finished pick graded and
+    every started pick's close read. Prints the lines and rewrites <season>/postseason/health.md."""
+    from . import health as h
+
+    post = config.ROOT / str(season) / "postseason"
+    rows = h.check(_con(), season, post)
+    h.write(rows, post / "health.md", pd.Timestamp.now(tz="UTC"))
+    for r in rows:
+        typer.echo(f"{r['status']:>7}  {r['check']}: {r['detail']}")
+
+
+@app.command("ledger-check")
+def ledger_check():
+    """Git only, no database: every live pick, sandbox pick and close is unchanged since its first commit, and
+    every registered rule's text above its amendments is unchanged. Exits 1 on an error (CI runs this)."""
+    from . import ledger_check as lc
+
+    findings = lc.run(config.ROOT)
+    for f in findings:
+        typer.echo(f"{f['severity']:>7}  {f['check']} ({f['n']}): {f['detail']}" + (f" | {f['examples']}" if f["examples"] else ""))
+    if any(f["severity"] == "error" for f in findings):
         raise typer.Exit(1)
 
 
