@@ -338,6 +338,26 @@ def health(season: int = typer.Option(2026, help="Season.")):
         typer.echo(f"{r['status']:>7}  {r['check']}: {r['detail']}")
 
 
+@app.command("venue-score")
+def venue_score(season: int = typer.Option(2026, help="Season."),
+                read: bool = typer.Option(False, help="The one read of R005, refused before the title game is final.")):
+    """R005, the model against Kalshi's midpoint on every saved quote. Without --read: counts only (markets, games,
+    how many disagree by 3 points, how many have settled), never an outcome."""
+    from . import venue_score as vs
+
+    con = _con()
+    if not read:
+        el = vs.eligible(vs.load_quotes(season=season), vs.kickoffs(con, season))
+        c = vs.counts(el, vs.settlements(keep=set(vs.load_quotes(season=season).market_id)))
+        typer.echo(f"R005, running, not read: {c['markets']} markets on {c['games']} games qualify; "
+                   f"{c['disagree_markets']} markets on {c['disagree_games']} games disagree by 3 points or more; "
+                   f"{c['settled_markets']} of those on {c['settled_games']} games have settled. Verdict: {c['verdict']}.")
+        return
+    out = vs.read(con, season)
+    typer.echo(json.dumps({k: v for k, v in out.items() if k != "calibration"}, indent=2, default=str))
+    typer.echo(out["calibration"].to_string(index=False))
+
+
 @app.command("ledger-check")
 def ledger_check():
     """Git only, no database: every live pick, sandbox pick and close is unchanged since its first commit, and

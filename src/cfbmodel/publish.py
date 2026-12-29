@@ -535,7 +535,11 @@ def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes:
                      "[playoff.md](playoff.md), with an interactive odds-and-edges board in [dashboard.html](dashboard.html) "
                      "and posted futures in [futures.csv](futures.csv) (`cfb bracket`). Each winner price shopped "
                      "across Kalshi and Polymarket US: [venues.md](venues.md), with Polymarket US picks in "
-                     "[polymarket.csv](polymarket.csv) (`cfb venues`).\n")
+                     "[polymarket.csv](polymarket.csv) (`cfb venues`). Paper lanes at the same Kalshi prices, read "
+                     "with the promotion gate: [sandbox.md](sandbox.md). Closing prices: [closes.csv](closes.csv). "
+                     "Each run's checks: [health.md](health.md) and [kickoffs.csv](kickoffs.csv) (a pick is posted "
+                     "only on a kickoff ESPN confirms). How every step works: "
+                     "[docs/PROCESS.md](../../docs/PROCESS.md).\n")
     parts += ["## Signals\n", "1 unit each. Totals at −110 at the O/U in SP+'s postseason sheet (posted by Dec 10); "
               "spreads at the listed book's current number. **Now** is the best current number at your books (DraftKings "
               "via CFBD) when the row was written and the same bet's EV there: the record grades every signal at its "
