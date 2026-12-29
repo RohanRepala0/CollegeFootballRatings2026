@@ -425,8 +425,61 @@ def _kalshi_md(k: pd.DataFrame | None) -> list[str]:
     return parts
 
 
+MOVE_FLAG = 0.05   # fair value down 5 points or more since posting: the size of move an opt-out or injury makes
+
+
+def since_posting(con: duckdb.DuckDBPyConnection, picks: pd.DataFrame | None, venue: str, now) -> pd.DataFrame:
+    """Open posted picks next to the venue's latest saved quote for the same contract and side
+    (`venue_quotes`). Read-only: a posted pick is never changed; this shows whether the market moved."""
+    cols = ["venue", "kickoff", "game", "bet", "ask", "model", "ask_now", "fair_now", "captured_at"]
+    if picks is None or picks.empty:
+        return pd.DataFrame(columns=cols)
+    now = pd.Timestamp(now).tz_convert("UTC")
+    p = picks.copy()
+    p["kickoff"] = pd.to_datetime(p.kickoff, utc=True)
+    p = p[(p.status == "posted") & p.result.isna() & (p.kickoff > now)]
+    if p.empty:
+        return pd.DataFrame(columns=cols)
+    ids = sorted(set(p.ticker.astype(str)))
+    q = con.execute(f"""SELECT market_id, side, ask, fair, captured_at FROM venue_quotes WHERE venue = ?
+                        AND market_id IN ({', '.join('?' * len(ids))})""", [venue, *ids]).df()
+    if len(q):
+        q = q.sort_values("captured_at").groupby(["market_id", "side"]).tail(1)
+        q = q.rename(columns={"market_id": "ticker", "ask": "ask_now", "fair": "fair_now"})
+    else:
+        q = pd.DataFrame(columns=["ticker", "side", "ask_now", "fair_now", "captured_at"])
+    out = p.assign(ticker=p.ticker.astype(str)).merge(q, on=["ticker", "side"], how="left").assign(venue=venue)
+    return out[cols]
+
+
+def _since_posting_md(sp: pd.DataFrame | None) -> list[str]:
+    if sp is None or sp.empty:
+        return []
+    parts = ["## Open venue picks since posting\n",
+             "Each open pick next to the venue's latest quote for the same contract, saved by the run that wrote this "
+             "page. A posted pick is never changed: this only shows whether the market has moved since. **Check news** "
+             f"marks a fair value down {MOVE_FLAG * 100:.0f} points or more, the size of move an opt-out or injury "
+             "makes; see [leads.md](leads.md). Since Dec 29 non-playoff bowl spreads and totals are priced from the "
+             "market alone (rules R002 and R003), so on those part of a change can be the method, not news.\n",
+             "| Kickoff | Game | Venue | Bet | Posted: ask · fair | Latest: ask · fair | Fair since posting | |",
+             "|---|---|---|---|---:|---:|---:|---|"]
+    names = {"kalshi": "Kalshi", "polymarket": "Polymarket US"}
+    for r in sp.sort_values(["kickoff", "game"]).itertuples():
+        if pd.isna(r.fair_now):
+            latest, change, flag = "no quote", "—", ""
+        else:
+            d = float(r.fair_now) - float(r.model)
+            latest = f"{float(r.ask_now) * 100:.0f}¢ · {float(r.fair_now):.1%}"
+            change, flag = f"{d * 100:+.1f} pts", ("**Check news**" if d <= -MOVE_FLAG else "")
+        parts.append(f"| {_et(r.kickoff)} | {r.game} | {names.get(r.venue, r.venue)} | **{r.bet}** | "
+                     f"{float(r.ask) * 100:.0f}¢ · {float(r.model):.1%} | {latest} | {change} | {flag} |")
+    parts.append("")
+    return parts
+
+
 def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes: dict[int, str],
-                       history: list[str], kalshi: pd.DataFrame | None = None) -> str:
+                       history: list[str], kalshi: pd.DataFrame | None = None,
+                       open_picks: pd.DataFrame | None = None) -> str:
     parts = [f"# {season} · Postseason\n",
              "Bowls and the College Football Playoff. Games that had not kicked off when they were first written here "
              "are **live** (posted before kickoff); games that had already started are **backtest** (same rules, "
@@ -491,6 +544,7 @@ def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes:
     else:
         parts.append("No signals yet: nothing cleared the +2% EV bar.\n")
     parts += _kalshi_md(kalshi)
+    parts += _since_posting_md(open_picks)
     parts += history
     parts.append(f"## Ratings\n\nEvery postseason game's line, model line and win probability: [ratings.md](ratings.md) · "
                  f"[ratings.csv](ratings.csv) ({len(rt)} games).\n")
@@ -569,15 +623,19 @@ def publish_postseason(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, seas
         kalshi = grade(kalshi, con)
         kalshi.reindex(columns=COLS).to_csv(k_path, index=False)
     p_path = out / "polymarket.csv"
+    poly = None
     if p_path.exists():
         from .kalshi import COLS, grade
 
         poly = pd.read_csv(p_path, keep_default_na=False, na_values=[""], float_precision="round_trip")
         if len(poly):
-            grade(poly, con).reindex(columns=COLS).to_csv(p_path, index=False)
+            poly = grade(poly, con)
+            poly.reindex(columns=COLS).to_csv(p_path, index=False)
+    open_picks = pd.concat([since_posting(con, kalshi, "kalshi", now), since_posting(con, poly, "polymarket", now)],
+                           ignore_index=True)
     (out / "README.md").write_text(_postseason_readme(bets, rt, season, notes,
                                                       _bowl_history_frozen(con, cp, season, root) if history else [],
-                                                      kalshi))
+                                                      kalshi, open_picks))
     return out
 
 
