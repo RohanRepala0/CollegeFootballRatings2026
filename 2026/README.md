@@ -8,7 +8,7 @@ Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with th
 |---|---:|---|---:|---:|
 | Live, posted before kickoff | 15 | 8–4, +3.27 units | +4.2 ± 7.3 | 19% |
 | Backtest, out-of-sample | 106 | 52–53–1, -5.73 units | -0.6 ± 3.2 | 58% |
-| Kalshi picks, live ([postseason](postseason/)) | 19 | 2–5, -2.00 units | -8.9 ± 11.0 | 62% |
+| Kalshi picks, live ([postseason](postseason/)) | 19 | 4–5, +0.80 units | -4.9 ± 10.1 | 36% |
 | Polymarket US picks, live ([postseason](postseason/)) | 2 | 0–1, -1.00 units | -16.0 | 100% |
 | Real bets logged (`cfb log-bet`) | 0 | none logged yet | | |
 
@@ -17,8 +17,8 @@ Points past the number: the average points each graded pick cleared (+) or misse
 ## Season status
 
 Regular season: Weeks 1–15 are final and every week has a folder (775 FBS-vs-FBS games rated and graded).
-Postseason: 27 of 44 bowl and playoff games played; see [postseason/](postseason/).
-Still to play: 17 bowl and playoff games (Dec 29 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
+Postseason: 30 of 44 bowl and playoff games played; see [postseason/](postseason/).
+Still to play: 14 bowl and playoff games (Dec 30 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/cumulative-dark.png">
