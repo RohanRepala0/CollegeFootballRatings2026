@@ -1,6 +1,6 @@
 # 2026 · Postseason ratings
 
-Lines as of Wed Dec 30, 8:43 AM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
+Lines as of Wed Dec 30, 3:43 PM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
 
 | Kickoff | Game | Line | Model | Win % | SP+ | BCF | Early O/U | Now | Model total | Final |
 |---|---|---|---|---:|---|---|---:|---:|---:|---|
@@ -34,7 +34,7 @@ Lines as of Wed Dec 30, 8:43 AM ET. Model = SP+ and BCF Toys FEI blended with th
 | Tue Dec 29, 2:00 PM ET | East Carolina vs South Carolina | South Carolina −14.5 | South Carolina by 14.4 | 82% South Carolina | South Carolina by 13.2 | — | 45.5 | 46.8 | 45.8 | 27–35 |
 | Tue Dec 29, 5:30 PM ET | Oklahoma State vs Clemson | Clemson −2.5 | Clemson by 1.9 | 52% Clemson | Oklahoma State by 11.5 | — | 52.5 | 51.5 | 52.4 | 44–21 |
 | Tue Dec 29, 9:00 PM ET | Houston vs Oregon | Oregon −3 | Oregon by 3.1 | 58% Oregon | Oregon by 6.1 | — | 55.5 | 57.0 | 55.9 | 16–38 |
-| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | Auburn −7.5 | Auburn by 6.9 | 68% Auburn | Louisville by 6.6 | — | 49.5 | 50.2 | 50.5 |  |
+| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | Auburn −7.5 | Auburn by 6.9 | 68% Auburn | Louisville by 6.6 | — | 49.5 | 50.2 | 50.5 | 17–61 |
 | Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | Kentucky −3 | Kentucky by 2.7 | 55% Kentucky | Penn State by 4.3 | — | 46.5 | 45.2 | 47.4 |  |
 | Wed Dec 30, 7:30 PM ET | Miami vs Utah | Miami −1 | Miami by 0.9 | 51% Miami | Utah by 0.5 | — | 59.5 | 59.0 | 59.6 |  |
 | Thu Dec 31, 12:00 PM ET | Florida vs Nebraska | Florida −3 | Florida by 2.7 | 55% Florida | Nebraska by 2.9 | — | 47.5 | 47.2 | 47.8 |  |

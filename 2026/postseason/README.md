@@ -29,11 +29,11 @@ Fair odds for every round, every possible title game and the title, next to Kals
 | Wed Dec 23, 7:30 PM ET | Stanford vs Oregon State | San Diego County Credit Union Poinsettia Bowl | **Under 65.5** | Totals, early number | +2.6% | DraftKings 64.5 · -2.7% | live | ❌ L (-1.00) · Stanford 50, Oregon State 35 |
 | Sat Dec 26, 12:00 PM ET | Virginia vs Northwestern | Bad Boy Mowers Pinstripe Bowl | **Over 42.5** | Totals, early number | +3.7% | DraftKings 42.5 · -0.1% | live | ❌ L (-1.00) · Virginia 14, Northwestern 20 |
 | Mon Dec 28, 2:00 PM ET | Army vs Virginia Tech | Freedom Mortgage Military Bowl | **Over 50.5** | Totals, early number | +3.5% | DraftKings 49.5 · -1.4% | live | ✅ W (+0.91) · Army 34, Virginia Tech 18 |
-| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | TaxSlayer Gator Bowl | **Louisville +7.5 (draftkings (CFBD line))** | Spreads, your book now | +3.9% | DraftKings 7.5 · +3.9% | live | pending |
+| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | TaxSlayer Gator Bowl | **Louisville +7.5 (draftkings (CFBD line))** | Spreads, your book now | +3.9% | DraftKings 7.5 · +3.9% | live | ❌ L (-1.00) · Louisville 17, Auburn 61 |
 | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | Quarterfinal · Goodyear Cotton Bowl Classic | **Over 43.5** | Totals, early number | +3.0% | DraftKings 43.5 · +0.1% | live | pending |
 | Sat Jan 2, 7:30 PM ET | Iowa State vs LSU | AutoZone Liberty Bowl | **LSU −7 (draftkings (CFBD line))** | Spreads, your book now | +2.3% | DraftKings -7 · +2.3% | live | pending |
 
-**Live:** 1–2, -1.09 units. **Backtest:** 1–0, +0.91 units.
+**Live:** 1–3, -2.09 units. **Backtest:** 1–0, +0.91 units.
 
 ## Kalshi picks
 
@@ -50,8 +50,8 @@ Contracts on Kalshi whose ask is below the model's probability by at least 1.5 p
 | Mon Dec 28, 2:00 PM ET | Army vs Virginia Tech | **Over 50.5** | YES on 'Over 50.5 points' | 44¢ | 48.4% | +5.8% | Sat Dec 26, 8:42 AM ET | 21.5¢ | -22.5¢ | ✅ W (+1.19) · Army 34, Virginia Tech 18 |
 | Tue Dec 29, 9:00 PM ET | Houston vs Oregon | **Under 56.5** | NO on 'Over 56.5 points' | 41¢ | 45.4% | +6.4% | Sat Dec 26, 3:41 PM ET | 39.5¢ | -1.5¢ | ✅ W (+1.34) · Houston 16, Oregon 38 |
 | Tue Dec 29, 9:00 PM ET | Houston vs Oregon | **Oregon -6.5** | YES on 'Oregon wins by over 6.5 points' | 39¢ | 43.3% | +6.6% | Sun Dec 27, 8:42 AM ET | 49.5¢ | +10.5¢ | ✅ W (+1.46) · Houston 16, Oregon 38 |
-| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | **Louisville to win** | NO on 'Auburn' | 29¢ | 31.9% | +5.0% | Tue Dec 22, 7:13 PM ET | — | — | pending |
-| Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | **Penn State to win** | NO on 'Kentucky' | 41¢ | 44.9% | +5.2% | Tue Dec 22, 7:10 PM ET | — | — | pending |
+| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | **Louisville to win** | NO on 'Auburn' | 29¢ | 31.9% | +5.0% | Tue Dec 22, 7:13 PM ET | 15.5¢ | -13.5¢ | ❌ L (-1.00) · Louisville 17, Auburn 61 |
+| Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | **Penn State to win** | NO on 'Kentucky' | 41¢ | 44.9% | +5.2% | Tue Dec 22, 7:10 PM ET | 44.5¢ | +3.5¢ | pending |
 | Wed Dec 30, 7:30 PM ET | Miami vs Utah | **Under 54.5** | NO on 'Over 54.5 points' | 35¢ | 38.5% | +5.3% | Sat Dec 26, 8:42 AM ET | — | — | pending |
 | Wed Dec 30, 7:30 PM ET | Miami vs Utah | **Miami -6.5** | YES on 'Miami (FL) wins by over 6.5 points' | 32¢ | 35.3% | +5.2% | Mon Dec 28, 8:42 AM ET | — | — | pending |
 | Thu Dec 31, 2:00 PM ET | SMU vs UCLA | **SMU to win** | NO on 'UCLA' | 27¢ | 31.9% | +12.4% | Mon Dec 28, 3:42 PM ET | — | — | pending |
@@ -61,9 +61,9 @@ Contracts on Kalshi whose ask is below the model's probability by at least 1.5 p
 | Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | **Over 51.5** | YES on 'Over 51.5 points' | 30¢ | 35.0% | +11.4% | Tue Dec 29, 8:42 AM ET | — | — | pending |
 | Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | **Wisconsin to win** | YES on 'Wisconsin' | 41¢ | 44.8% | +4.9% | Tue Dec 22, 7:10 PM ET | — | — | pending |
 
-**Kalshi picks:** 4–5, +0.80 units
+**Kalshi picks:** 4–6, -0.20 units
 
-**Closing-line value** (rule [R004](../../rules/R004_closing_line_value.md); running, not read: TOO FEW until 30 picks with a close on 10 games): 9 picks on 6 games, mean -2.2¢ ± 8.8¢; 3 of 9 beat the close. **Close** is Kalshi's mid for our side in the minute before kickoff; **CLV** is the close minus the ask paid. Paper lanes run beside these picks at the same prices: [sandbox.md](sandbox.md).
+**Closing-line value** (rule [R004](../../rules/R004_closing_line_value.md); running, not read: TOO FEW until 30 picks with a close on 10 games): 11 picks on 8 games, mean -2.7¢ ± 7.5¢; 4 of 11 beat the close. **Close** is Kalshi's mid for our side in the minute before kickoff; **CLV** is the close minus the ask paid. Paper lanes run beside these picks at the same prices: [sandbox.md](sandbox.md).
 
 Re-check (Dec 25): the 4 moneyline picks above were priced off the spread through the model's margin distribution. Graded walk-forward 2022–2026, that conversion overstates 3–10.5 point underdogs by about 1.5 points, and against DraftKings' de-vigged moneyline none of these clears the bar. Winner contracts are now priced off the books' moneyline. These stay in the record as posted.
 
@@ -73,17 +73,15 @@ Each open pick next to the venue's latest quote for the same contract, saved by 
 
 | Kickoff | Game | Venue | Bet | Posted: ask · fair | Latest: ask · fair | Fair since posting | |
 |---|---|---|---|---:|---:|---:|---|
-| Wed Dec 30, 11:30 AM ET | Louisville vs Auburn | Kalshi | **Louisville to win** | 29¢ · 31.9% | 17¢ · 18.8% | -13.2 pts | **Check news** |
-| Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | Kalshi | **Penn State to win** | 41¢ · 44.9% | 47¢ · 43.3% | -1.6 pts |  |
-| Wed Dec 30, 7:30 PM ET | Miami vs Utah | Kalshi | **Under 54.5** | 35¢ · 38.5% | 30¢ · 31.5% | -7.1 pts | **Check news** |
-| Wed Dec 30, 7:30 PM ET | Miami vs Utah | Kalshi | **Miami -6.5** | 32¢ · 35.3% | 33¢ · 32.6% | -2.7 pts |  |
-| Thu Dec 31, 2:00 PM ET | SMU vs UCLA | Kalshi | **SMU to win** | 27¢ · 31.9% | 27¢ · 30.9% | -1.0 pts |  |
-| Thu Dec 31, 2:00 PM ET | SMU vs UCLA | Polymarket US | **SMU to win** | 27¢ · 31.9% | 26¢ · 30.9% | -1.0 pts |  |
-| Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | Kalshi | **Under 61.5** | 41¢ · 48.3% | 36¢ · 38.0% | -10.3 pts | **Check news** |
+| Wed Dec 30, 7:30 PM ET | Miami vs Utah | Kalshi | **Under 54.5** | 35¢ · 38.5% | 33¢ · 34.9% | -3.6 pts |  |
+| Wed Dec 30, 7:30 PM ET | Miami vs Utah | Kalshi | **Miami -6.5** | 32¢ · 35.3% | 32¢ · 35.3% | +0.0 pts |  |
+| Thu Dec 31, 2:00 PM ET | SMU vs UCLA | Kalshi | **SMU to win** | 27¢ · 31.9% | 27¢ · 27.3% | -4.6 pts |  |
+| Thu Dec 31, 2:00 PM ET | SMU vs UCLA | Polymarket US | **SMU to win** | 27¢ · 31.9% | 26¢ · 27.3% | -4.6 pts |  |
+| Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | Kalshi | **Under 61.5** | 41¢ · 48.3% | 35¢ · 38.0% | -10.3 pts | **Check news** |
 | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | Kalshi | **Over 42.5** | 50¢ · 54.7% | 54¢ · 54.1% | -0.6 pts |  |
 | Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Kalshi | **Wake Forest -2.5** | 35¢ · 40.4% | 36¢ · 37.6% | -2.8 pts |  |
-| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Kalshi | **Over 51.5** | 30¢ · 35.0% | 29¢ · 32.6% | -2.5 pts |  |
-| Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | Kalshi | **Wisconsin to win** | 41¢ · 44.8% | 44¢ · 44.6% | -0.1 pts |  |
+| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Kalshi | **Over 51.5** | 30¢ · 35.0% | 30¢ · 32.6% | -2.5 pts |  |
+| Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | Kalshi | **Wisconsin to win** | 41¢ · 44.8% | 44¢ · 43.4% | -1.4 pts |  |
 
 ## The same rules in past bowls and playoffs, 2022–2025
 
