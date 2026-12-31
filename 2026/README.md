@@ -17,8 +17,8 @@ Points past the number: the average points each graded pick cleared (+) or misse
 ## Season status
 
 Regular season: Weeks 1–15 are final and every week has a folder (775 FBS-vs-FBS games rated and graded).
-Postseason: 33 of 44 bowl and playoff games played; see [postseason/](postseason/).
-Still to play: 11 bowl and playoff games (Dec 31 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
+Postseason: 34 of 44 bowl and playoff games played; see [postseason/](postseason/).
+Still to play: 10 bowl and playoff games (Dec 31 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/cumulative-dark.png">
