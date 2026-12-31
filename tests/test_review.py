@@ -105,3 +105,17 @@ def test_kalshi_settlement_flags_a_wrong_final_score():
     row = table.set_index("pick").loc["Over 44.5"]
     assert row.status == "MISMATCH" and "45" in row.note
     assert table.set_index("pick").loc["away -6.5", "status"] == "MATCH"
+
+
+def test_kalshi_settlement_spread_number_is_the_winners_margin():
+    # Kalshi settles every spread market of a game on the winner's margin, unsigned (Utah 35, Miami 18: 17 on
+    # both the Miami and the Utah markets). A pick on the team that lost still reconciles; a wrong margin does not.
+    v = _venue(game_id=[2, 2, 2], market=["spread"] * 3, side=["yes"] * 3, strike=[6.5] * 3,
+               team_is_home=[True] * 3, ticker=["h1", "h2", "h3"], bet=["home -6.5", "home -6.5 b", "home -6.5 c"],
+               kickoff=["2026-12-20 17:00:00+00:00"] * 3, result=["loss"] * 3)
+    markets = {"h1": {"status": "finalized", "result": "no", "expiration_value": "21"},
+               "h2": {"status": "finalized", "result": "no", "expiration_value": "20"},
+               "h3": {"status": "finalized", "result": "yes", "expiration_value": "21"}}
+    table, _ = review.kalshi_settlement(v, SC, pd.Timestamp("2026-12-25T00:00Z"), client=_Client(markets))
+    status = dict(zip(table.pick, table.status))
+    assert status == {"home -6.5": "MATCH", "home -6.5 b": "MISMATCH", "home -6.5 c": "MISMATCH"}

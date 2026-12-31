@@ -240,6 +240,8 @@ def kalshi_settlement(df: pd.DataFrame, sc: pd.DataFrame, now: pd.Timestamp, cli
         if settled and pd.notna(hp) and str(val).lstrip("-").isdigit():
             team_home = str(r.team_is_home).lower() == "true"
             ours_val = hp + ap if r.market == "total" else (hp - ap if team_home else ap - hp)
+            if r.market == "spread":   # Kalshi's number is the winner's margin, unsigned, on both teams' markets
+                ours_val = abs(ours_val)
             if r.market != "winner" and int(val) != int(ours_val):
                 note = f"venue number {val}, our score gives {int(ours_val)}"
         status = ("PENDING" if not settled and not ours else "UNKNOWN" if not settled else
