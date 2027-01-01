@@ -6,9 +6,9 @@ Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with th
 
 | | Signals | Record | Points past the number | Luck did as well |
 |---|---:|---|---:|---:|
-| Live, posted before kickoff | 15 | 8–5, +2.27 units | +1.1 ± 9.1 | 28% |
+| Live, posted before kickoff | 15 | 9–5, +3.18 units | +1.9 ± 8.5 | 21% |
 | Backtest, out-of-sample | 106 | 52–53–1, -5.73 units | -0.6 ± 3.2 | 58% |
-| Kalshi picks, live ([postseason](postseason/)) | 19 | 7–8, +2.22 units | -8.7 ± 9.0 | 28% |
+| Kalshi picks, live ([postseason](postseason/)) | 20 | 8–8, +3.15 units | -7.4 ± 8.8 | 23% |
 | Polymarket US picks, live ([postseason](postseason/)) | 2 | 0–2, -2.00 units | -23.0 ± 13.7 | 100% |
 | Real bets logged (`cfb log-bet`) | 0 | none logged yet | | |
 
@@ -17,8 +17,8 @@ Points past the number: the average points each graded pick cleared (+) or misse
 ## Season status
 
 Regular season: Weeks 1–15 are final and every week has a folder (775 FBS-vs-FBS games rated and graded).
-Postseason: 37 of 44 bowl and playoff games played; see [postseason/](postseason/).
-Still to play: 7 bowl and playoff games (Jan 1 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
+Postseason: 38 of 44 bowl and playoff games played; see [postseason/](postseason/).
+Still to play: 6 bowl and playoff games (Jan 1 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/cumulative-dark.png">
@@ -51,7 +51,7 @@ Live signals are frozen when posted and graded at the price shown. Backtest week
 | [Week 13](week-13/) | 12 | 3–9, -6.27 units | backtest |
 | [Week 14](week-14/) | 1 | 1–0, +0.91 units | backtest |
 | [Week 15](week-15/) | 2 | 2–0, +1.82 units | backtest |
-| [Postseason](postseason/) (bowls, playoff) | 7 | 2–3, -1.18 units | live + backtest |
+| [Postseason](postseason/) (bowls, playoff) | 7 | 3–3, -0.27 units | live + backtest |
 
 ## Full season by rule, Weeks 1–15
 
