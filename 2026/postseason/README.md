@@ -54,16 +54,16 @@ Contracts on Kalshi whose ask is below the model's probability by at least 1.5 p
 | Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | **Penn State to win** | NO on 'Kentucky' | 41¢ | 44.9% | +5.2% | Tue Dec 22, 7:10 PM ET | 44.5¢ | +3.5¢ | ✅ W (+1.34) · Penn State 27, Kentucky 20 |
 | Wed Dec 30, 7:30 PM ET | Miami vs Utah | **Under 54.5** | NO on 'Over 54.5 points' | 35¢ | 38.5% | +5.3% | Sat Dec 26, 8:42 AM ET | 33.5¢ | -1.5¢ | ✅ W (+1.73) · Miami 18, Utah 35 |
 | Wed Dec 30, 7:30 PM ET | Miami vs Utah | **Miami -6.5** | YES on 'Miami (FL) wins by over 6.5 points' | 32¢ | 35.3% | +5.2% | Mon Dec 28, 8:42 AM ET | 32.5¢ | +0.5¢ | ❌ L (-1.00) · Miami 18, Utah 35 |
-| Thu Dec 31, 2:00 PM ET | SMU vs UCLA | **SMU to win** | NO on 'UCLA' | 27¢ | 31.9% | +12.4% | Mon Dec 28, 3:42 PM ET | 22.5¢ | -4.5¢ | pending |
-| Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | **Under 61.5** | NO on 'Over 61.5 points' | 41¢ | 48.3% | +13.2% | Sat Dec 26, 3:41 PM ET | — | — | pending |
+| Thu Dec 31, 2:00 PM ET | SMU vs UCLA | **SMU to win** | NO on 'UCLA' | 27¢ | 31.9% | +12.4% | Mon Dec 28, 3:42 PM ET | 22.5¢ | -4.5¢ | ❌ L (-1.00) · SMU 0, UCLA 30 |
+| Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | **Under 61.5** | NO on 'Over 61.5 points' | 41¢ | 48.3% | +13.2% | Sat Dec 26, 3:41 PM ET | 26.5¢ | -14.5¢ | ✅ W (+1.34) · USC 24, Ole Miss 35 |
 | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | **Over 42.5** | YES on 'Over 42.5 points' | 50¢ | 54.7% | +5.8% | Tue Dec 22, 7:10 PM ET | — | — | pending |
 | Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | **Wake Forest -2.5** | YES on 'Wake Forest wins by over 2.5 points' | 35¢ | 40.4% | +10.4% | Sun Dec 27, 8:42 AM ET | — | — | pending |
 | Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | **Over 51.5** | YES on 'Over 51.5 points' | 30¢ | 35.0% | +11.4% | Tue Dec 29, 8:42 AM ET | — | — | pending |
 | Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | **Wisconsin to win** | YES on 'Wisconsin' | 41¢ | 44.8% | +4.9% | Tue Dec 22, 7:10 PM ET | — | — | pending |
 
-**Kalshi picks:** 6–7, +1.88 units
+**Kalshi picks:** 7–8, +2.22 units
 
-**Closing-line value** (rule [R004](../../rules/R004_closing_line_value.md); running, not read: TOO FEW until 30 picks with a close on 10 games): 14 picks on 10 games, mean -2.5¢ ± 6.0¢; 5 of 14 beat the close. **Close** is Kalshi's mid for our side in the minute before kickoff; **CLV** is the close minus the ask paid. Paper lanes run beside these picks at the same prices: [sandbox.md](sandbox.md).
+**Closing-line value** (rule [R004](../../rules/R004_closing_line_value.md); running, not read: TOO FEW until 30 picks with a close on 10 games): 15 picks on 11 games, mean -3.3¢ ± 5.8¢; 5 of 15 beat the close. **Close** is Kalshi's mid for our side in the minute before kickoff; **CLV** is the close minus the ask paid. Paper lanes run beside these picks at the same prices: [sandbox.md](sandbox.md).
 
 Re-check (Dec 25): the 4 moneyline picks above were priced off the spread through the model's margin distribution. Graded walk-forward 2022–2026, that conversion overstates 3–10.5 point underdogs by about 1.5 points, and against DraftKings' de-vigged moneyline none of these clears the bar. Winner contracts are now priced off the books' moneyline. These stay in the record as posted.
 
@@ -73,11 +73,10 @@ Each open pick next to the venue's latest quote for the same contract, saved by 
 
 | Kickoff | Game | Venue | Bet | Posted: ask · fair | Latest: ask · fair | Fair since posting | |
 |---|---|---|---|---:|---:|---:|---|
-| Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | Kalshi | **Under 61.5** | 41¢ · 48.3% | 28¢ · 30.9% | -17.5 pts | **Check news** |
-| Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | Kalshi | **Over 42.5** | 50¢ · 54.7% | 55¢ · 54.1% | -0.6 pts |  |
-| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Kalshi | **Wake Forest -2.5** | 35¢ · 40.4% | 36¢ · 37.6% | -2.8 pts |  |
-| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Kalshi | **Over 51.5** | 30¢ · 35.0% | 30¢ · 32.6% | -2.5 pts |  |
-| Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | Kalshi | **Wisconsin to win** | 41¢ · 44.8% | 46¢ · 44.6% | -0.1 pts |  |
+| Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | Kalshi | **Over 42.5** | 50¢ · 54.7% | 55¢ · 55.8% | +1.0 pts |  |
+| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Kalshi | **Wake Forest -2.5** | 35¢ · 40.4% | 35¢ · 37.6% | -2.8 pts |  |
+| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Kalshi | **Over 51.5** | 30¢ · 35.0% | 33¢ · 32.6% | -2.5 pts |  |
+| Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | Kalshi | **Wisconsin to win** | 41¢ · 44.8% | 46¢ · 45.6% | +0.8 pts |  |
 
 ## The same rules in past bowls and playoffs, 2022–2025
 

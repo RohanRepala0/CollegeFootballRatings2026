@@ -1,6 +1,6 @@
 # 2026 · Postseason ratings
 
-Lines as of Thu Dec 31, 3:42 PM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
+Lines as of Fri Jan 1, 8:43 AM ET. Model = SP+ and BCF Toys FEI blended with the market (it leans about 94% on the market for spreads). Win % is the favorite's chance to win outright.
 
 | Kickoff | Game | Line | Model | Win % | SP+ | BCF | Early O/U | Now | Model total | Final |
 |---|---|---|---|---:|---|---|---:|---:|---:|---|
@@ -38,9 +38,9 @@ Lines as of Thu Dec 31, 3:42 PM ET. Model = SP+ and BCF Toys FEI blended with th
 | Wed Dec 30, 3:00 PM ET | Penn State vs Kentucky | Kentucky −3 | Kentucky by 2.7 | 55% Kentucky | Penn State by 4.3 | — | 46.5 | 45.2 | 47.4 | 27–20 |
 | Wed Dec 30, 7:30 PM ET | Miami vs Utah | Miami −1 | Miami by 0.9 | 51% Miami | Utah by 0.5 | — | 59.5 | 59.0 | 59.6 | 18–35 |
 | Thu Dec 31, 12:00 PM ET | Florida vs Nebraska | Florida −3 | Florida by 2.7 | 55% Florida | Nebraska by 2.9 | — | 47.5 | 47.2 | 47.8 | 18–22 |
-| Thu Dec 31, 2:00 PM ET | SMU vs UCLA | UCLA −4.5 | UCLA by 4.7 | 63% UCLA | UCLA by 7.8 | — | 48.5 | 49.2 | 48.9 |  |
-| Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | USC −1.5 | USC by 1.2 | 51% USC | even | — | 58.5 | 61.8 | 58.2 |  |
-| Thu Dec 31, 7:30 PM ET | Baylor vs Missouri | Missouri −3 | Missouri by 2.9 | 57% Missouri | Missouri by 1.6 | — | 44.5 | 43.0 | 45.4 |  |
+| Thu Dec 31, 2:00 PM ET | SMU vs UCLA | UCLA −4.5 | UCLA by 4.7 | 63% UCLA | UCLA by 7.8 | — | 48.5 | 49.2 | 48.9 | 0–30 |
+| Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | USC −1.5 | USC by 1.2 | 51% USC | even | — | 58.5 | 61.8 | 58.2 | 24–35 |
+| Thu Dec 31, 7:30 PM ET | Baylor vs Missouri | Missouri −3 | Missouri by 2.9 | 57% Missouri | Missouri by 1.6 | — | 44.5 | 43.0 | 45.4 | 28–31 |
 | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | Notre Dame −9.5 | Notre Dame by 9.1 | 74% Notre Dame | Notre Dame by 6.5 | — | 43.5 | 43.5 | 44.5 |  |
 | Fri Jan 1, 4:00 PM ET | BYU vs Georgia | Georgia −17.5 | Georgia by 17.2 | 86% Georgia | Georgia by 15.5 | — | 49.5 | 49.8 | 49.6 |  |
 | Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Texas −3 | Texas by 3.1 | 58% Texas | Wake Forest by 1.1 | — | 51.5 | 51.0 | 51.3 |  |

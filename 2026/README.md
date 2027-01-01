@@ -8,8 +8,8 @@ Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with th
 |---|---:|---|---:|---:|
 | Live, posted before kickoff | 15 | 8–5, +2.27 units | +1.1 ± 9.1 | 28% |
 | Backtest, out-of-sample | 106 | 52–53–1, -5.73 units | -0.6 ± 3.2 | 58% |
-| Kalshi picks, live ([postseason](postseason/)) | 19 | 6–7, +1.88 units | -8.0 ± 9.7 | 30% |
-| Polymarket US picks, live ([postseason](postseason/)) | 2 | 0–1, -1.00 units | -16.0 | 100% |
+| Kalshi picks, live ([postseason](postseason/)) | 19 | 7–8, +2.22 units | -8.7 ± 9.0 | 28% |
+| Polymarket US picks, live ([postseason](postseason/)) | 2 | 0–2, -2.00 units | -23.0 ± 13.7 | 100% |
 | Real bets logged (`cfb log-bet`) | 0 | none logged yet | | |
 
 Points past the number: the average points each graded pick cleared (+) or missed (-) its line by, with a 95% range; steadier than a win-loss record on a small sample. Luck did as well: how often a bettor with no edge, buying the same picks at the same prices, made at least as many units (20,000 runs); under 5% would be hard to put down to luck. Both are recomputed by `cfb review`, which also checks every venue pick against the venue's own settlement.
@@ -17,8 +17,8 @@ Points past the number: the average points each graded pick cleared (+) or misse
 ## Season status
 
 Regular season: Weeks 1–15 are final and every week has a folder (775 FBS-vs-FBS games rated and graded).
-Postseason: 34 of 44 bowl and playoff games played; see [postseason/](postseason/).
-Still to play: 10 bowl and playoff games (Dec 31 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
+Postseason: 37 of 44 bowl and playoff games played; see [postseason/](postseason/).
+Still to play: 7 bowl and playoff games (Jan 1 – Jan 3). Each is graded once it is played. The full-season record below is the regular season; bowls and the playoff are tracked in their own folder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="charts/cumulative-dark.png">
