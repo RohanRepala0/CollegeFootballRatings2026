@@ -14,8 +14,9 @@ Model = SP+ (and BCF Toys FEI when posted) blended with the betting market. Win 
 | First round | Sat Dec 19, 7:30 PM ET | Texas Tech at Miami | Miami −8.5 | Miami by 8.5 | 72% Miami | 64.5 → 63.3 | — | Texas Tech 33, Miami 35 |
 | Quarterfinal · Vrbo Fiesta Bowl | Wed Dec 30, 7:30 PM ET | Miami vs Utah | Miami −1 | Miami by 0.9 | 51% Miami | 59.5 → 59.6 | — | Miami 18, Utah 35 |
 | Quarterfinal · Goodyear Cotton Bowl Classic | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | Notre Dame −9.5 | Notre Dame by 9.1 | 74% Notre Dame | 43.5 → 44.5 | **Over 43.5** (live, EV +3.0%) | Iowa 21, Notre Dame 34 · ✅ |
-| Quarterfinal · Chick-fil-A Peach Bowl | Fri Jan 1, 4:00 PM ET | BYU vs Georgia | Georgia −17.5 | Georgia by 17.2 | 86% Georgia | 49.5 → 49.6 | — | pending |
+| Quarterfinal · Chick-fil-A Peach Bowl | Fri Jan 1, 4:00 PM ET | BYU vs Georgia | Georgia −17.5 | Georgia by 17.2 | 86% Georgia | 49.5 → 49.6 | — | BYU 15, Georgia 31 |
 | Quarterfinal · Rose Bowl | Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Texas −3 | Texas by 3.1 | 58% Texas | 51.5 → 51.3 | — | pending |
+| Semifinal · Allstate Sugar Bowl | Fri Jan 15, 7:30 PM ET | Notre Dame vs Utah | Notre Dame −6 | Notre Dame by 5.5 | 64% Notre Dame | — | — | pending |
 
 Fair odds for every round, every possible title game and the title, next to Kalshi's futures: [playoff.md](playoff.md), with an interactive odds-and-edges board in [dashboard.html](dashboard.html) and posted futures in [futures.csv](futures.csv) (`cfb bracket`). Each winner price shopped across Kalshi and Polymarket US: [venues.md](venues.md), with Polymarket US picks in [polymarket.csv](polymarket.csv) (`cfb venues`). Paper lanes at the same Kalshi prices, read with the promotion gate: [sandbox.md](sandbox.md). Closing prices: [closes.csv](closes.csv). Each run's checks: [health.md](health.md) and [kickoffs.csv](kickoffs.csv) (a pick is posted only on a kickoff ESPN confirms). How every step works: [docs/PROCESS.md](../../docs/PROCESS.md).
 
@@ -57,14 +58,14 @@ Contracts on Kalshi whose ask is below the model's probability by at least 1.5 p
 | Thu Dec 31, 2:00 PM ET | SMU vs UCLA | **SMU to win** | NO on 'UCLA' | 27¢ | 31.9% | +12.4% | Mon Dec 28, 3:42 PM ET | 22.5¢ | -4.5¢ | ❌ L (-1.00) · SMU 0, UCLA 30 |
 | Thu Dec 31, 3:45 PM ET | USC vs Ole Miss | **Under 61.5** | NO on 'Over 61.5 points' | 41¢ | 48.3% | +13.2% | Sat Dec 26, 3:41 PM ET | 26.5¢ | -14.5¢ | ✅ W (+1.34) · USC 24, Ole Miss 35 |
 | Fri Jan 1, 12:00 PM ET | Iowa vs Notre Dame | **Over 42.5** | YES on 'Over 42.5 points' | 50¢ | 54.7% | +5.8% | Tue Dec 22, 7:10 PM ET | 57.5¢ | +7.5¢ | ✅ W (+0.93) · Iowa 21, Notre Dame 34 |
-| Fri Jan 1, 4:00 PM ET | BYU vs Georgia | **Under 41.5** | NO on 'Over 41.5 points' | 29¢ | 32.0% | +5.0% | Fri Jan 1, 3:43 PM ET | — | — | pending |
-| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | **Over 51.5** | YES on 'Over 51.5 points' | 30¢ | 35.0% | +11.4% | Tue Dec 29, 8:42 AM ET | — | — | pending |
-| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | **Wake Forest -2.5** | YES on 'Wake Forest wins by over 2.5 points' | 35¢ | 40.4% | +10.4% | Sun Dec 27, 8:42 AM ET | — | — | pending |
+| Fri Jan 1, 4:00 PM ET | BYU vs Georgia | **Under 41.5** | NO on 'Over 41.5 points' | 29¢ | 32.0% | +5.0% | Fri Jan 1, 3:43 PM ET | 28.5¢ | -0.5¢ | ❌ L (-1.00) · BYU 15, Georgia 31 |
+| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | **Over 51.5** | YES on 'Over 51.5 points' | 30¢ | 35.0% | +11.4% | Tue Dec 29, 8:42 AM ET | 45.5¢ | +15.5¢ | pending |
+| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | **Wake Forest -2.5** | YES on 'Wake Forest wins by over 2.5 points' | 35¢ | 40.4% | +10.4% | Sun Dec 27, 8:42 AM ET | 35.5¢ | +0.5¢ | pending |
 | Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | **Wisconsin to win** | YES on 'Wisconsin' | 41¢ | 44.8% | +4.9% | Tue Dec 22, 7:10 PM ET | — | — | pending |
 
-**Kalshi picks:** 8–8, +3.15 units
+**Kalshi picks:** 8–9, +2.15 units
 
-**Closing-line value** (rule [R004](../../rules/R004_closing_line_value.md); running, not read: TOO FEW until 30 picks with a close on 10 games): 16 picks on 12 games, mean -2.7¢ ± 5.6¢; 6 of 16 beat the close. **Close** is Kalshi's mid for our side in the minute before kickoff; **CLV** is the close minus the ask paid. Paper lanes run beside these picks at the same prices: [sandbox.md](sandbox.md).
+**Closing-line value** (rule [R004](../../rules/R004_closing_line_value.md); running, not read: TOO FEW until 30 picks with a close on 10 games): 19 picks on 14 games, mean -1.4¢ ± 5.1¢; 8 of 19 beat the close. **Close** is Kalshi's mid for our side in the minute before kickoff; **CLV** is the close minus the ask paid. Paper lanes run beside these picks at the same prices: [sandbox.md](sandbox.md).
 
 Re-check (Dec 25): the 4 moneyline picks above were priced off the spread through the model's margin distribution. Graded walk-forward 2022–2026, that conversion overstates 3–10.5 point underdogs by about 1.5 points, and against DraftKings' de-vigged moneyline none of these clears the bar. Winner contracts are now priced off the books' moneyline. These stay in the record as posted.
 
@@ -74,10 +75,7 @@ Each open pick next to the venue's latest quote for the same contract, saved by 
 
 | Kickoff | Game | Venue | Bet | Posted: ask · fair | Latest: ask · fair | Fair since posting | |
 |---|---|---|---|---:|---:|---:|---|
-| Fri Jan 1, 4:00 PM ET | BYU vs Georgia | Kalshi | **Under 41.5** | 29¢ · 32.0% | 29¢ · 32.0% | +0.0 pts |  |
-| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Kalshi | **Wake Forest -2.5** | 35¢ · 40.4% | 37¢ · 37.6% | -2.8 pts |  |
-| Fri Jan 1, 8:00 PM ET | Texas vs Wake Forest | Kalshi | **Over 51.5** | 30¢ · 35.0% | 45¢ · 45.3% | +10.2 pts |  |
-| Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | Kalshi | **Wisconsin to win** | 41¢ · 44.8% | 47¢ · 45.6% | +0.8 pts |  |
+| Sat Jan 2, 12:00 PM ET | Oklahoma vs Wisconsin | Kalshi | **Wisconsin to win** | 41¢ · 44.8% | 49¢ · 48.9% | +4.1 pts |  |
 
 ## The same rules in past bowls and playoffs, 2022–2025
 
@@ -92,4 +90,4 @@ Walk-forward: each season's bowls scored by a model fit only on earlier seasons.
 
 ## Ratings
 
-Every postseason game's line, model line and win probability: [ratings.md](ratings.md) · [ratings.csv](ratings.csv) (44 games).
+Every postseason game's line, model line and win probability: [ratings.md](ratings.md) · [ratings.csv](ratings.csv) (45 games).
