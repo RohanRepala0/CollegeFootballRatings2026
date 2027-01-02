@@ -139,7 +139,7 @@ def write_record(rec: dict, path: Path | None = None) -> tuple[Path, Path]:
 
 
 def week_picks(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int, week: int,
-               season_type: str = "regular") -> pd.DataFrame:
+               season_type: str = "regular", market_only: set[int] | None = None) -> pd.DataFrame:
     """This week's signals under the record's headline rule: totals at the early-week O/U
     from the SP+ sheet, with the distribution, source weights and early alpha fit on seasons
     before `season` (what `season_record` uses). Unplayed games included; `current_total` is
@@ -148,7 +148,9 @@ def week_picks(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int,
     `now_book` / `now_line` / `now_ev` price the same side at the best current total among
     your books that CFBD carries (DraftKings), at -110, blended with the alpha fit against
     the closing total. They say whether the signal is still there to bet; the record keeps
-    grading at the early O/U."""
+    grading at the early O/U. Non-playoff bowl games (`bowls.market_only_ids`, rule R003) are priced
+    from the market alone, so they never make a signal; `F` still shows what the ratings say."""
+    from . import bowls
     from .blend import combine, fit_weights, point_in_time_projections
     from .market import latest_lines
     from .weekly import default_books
@@ -181,11 +183,13 @@ def week_picks(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int,
     present = [s for s in weights if s in df.columns]
     F = combine(df[present], {s: weights[s] for s in present}) if present else pd.Series(np.nan, index=df.index)
     payout = american_to_decimal(cfg.american) - 1
+    mo = market_only if market_only is not None else bowls.market_only_ids(con, season, season_type)
     rows = []
     for g, f in zip(df.itertuples(), F):
         if pd.isna(g.early_total) or pd.isna(f):
             continue
-        m = float(a_early.blend(np.array([g.early_total]), np.array([f]))[0])
+        alone = int(g.game_id) in mo
+        m = float(g.early_total) if alone else float(a_early.blend(np.array([g.early_total]), np.array([f]))[0])
         pmf = dist.pmf(m)
         quotes = []
         for side in ("over", "under"):
@@ -197,14 +201,14 @@ def week_picks(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, season: int,
         if len(offers):
             best = offers.sort_values("total", ascending=(side == "over")).iloc[0]   # over: lowest total
             now_book, now_line = str(best.book), float(best.total)
-            m_now = float(a_close.blend(np.array([now_line]), np.array([f]))[0])
+            m_now = now_line if alone else float(a_close.blend(np.array([now_line]), np.array([f]))[0])
             w, _, l = totals.total_probs(dist.pmf(m_now), side, now_line)
             now_ev = w * payout - l
         rows.append({"game_id": int(g.game_id), "start_date": g.start_date, "away_team": g.away_team,
                      "home_team": g.home_team, "early_total": float(g.early_total),
                      "current_total": None if pd.isna(g.current_total) else float(g.current_total),
                      "F": float(f), "model_total": m, "side": side, "ev": ev, "p_win": p_win, "p_push": p_push,
-                     "pick": ev >= cfg.min_ev,
+                     "pick": bool(ev >= cfg.min_ev and not alone), "market_only": alone,
                      "final_total": None if pd.isna(g.home_points) else int(g.home_points + g.away_points),
                      "distribution": name, "alpha_early": a_early.alpha,
                      "now_book": now_book, "now_line": now_line, "now_ev": now_ev})

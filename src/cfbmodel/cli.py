@@ -287,6 +287,99 @@ def venues(season: int = typer.Option(...)):
 
 
 @app.command()
+def gameday(season: int = typer.Option(...)):
+    """Price Kalshi and Polymarket US once, save every quote (DB and data/quotes/), post frozen picks to
+    kalshi.csv and polymarket.csv, write venues.md, grade what finished. Run by scripts/gameday.sh after
+    the refresh and `cfb check`; exits 1 if a venue could not be priced."""
+    from . import gameday as gd
+
+    out = gd.run(_con(), season)
+    typer.echo(f"{out['now']:%Y-%m-%d %H:%M} UTC · quotes saved: {out['quotes'] or 'none'}"
+               + (f" → {out['quote_file'].relative_to(config.ROOT)}" if out["quote_file"] else ""))
+    for venue, rows in out["new"].items():
+        cols = [c for c in ("game", "bet", "ask", "cost", "model", "ev", "depth") if c in rows]
+        typer.echo(f"new {venue} picks:\n{rows[cols].to_string(index=False)}" if len(rows)
+                   else f"no new {venue} pick clears the bar")
+    g = out["graded"]
+    typer.echo(f"graded this run:\n{g.to_string(index=False)}" if len(g) else "nothing newly graded")
+    sbn = out.get("sandbox_new")
+    if sbn is not None and len(sbn):
+        typer.echo(f"sandbox (paper, not posted): {len(sbn)} new lane picks: "
+                   + ", ".join(f"{lane} {n}" for lane, n in sbn.lane.value_counts().items()))
+    if out.get("unmatched"):
+        typer.echo(f"Kalshi events matching no FBS postseason game ({len(out['unmatched'])}, skipped, never guessed): "
+                   + "; ".join(u["title"] for u in out["unmatched"][:8]))
+    held = out.get("held")
+    if held is not None and len(held):
+        typer.echo("held, kickoff not confirmed by ESPN (priced again next run): "
+                   + "; ".join(f"{r.game} ({r.status}{'' if pd.isna(r.diff_min) else f', {r.diff_min:+.0f} min'})"
+                               for r in held.itertuples()))
+    if out.get("no_kalshi_market"):
+        typer.echo(f"upcoming games with no open Kalshi market ({len(out['no_kalshi_market'])}): "
+                   + "; ".join(out["no_kalshi_market"][:10]))
+    for w in out.get("warnings", []):
+        typer.echo(f"WARN {w}")
+    for e in out["errors"]:
+        typer.echo(f"ERROR {e}")
+    if out["errors"]:
+        raise typer.Exit(1)
+
+
+@app.command()
+def health(season: int = typer.Option(2026, help="Season.")):
+    """Health lights: inputs fresh, a run before every game day, kickoffs confirmed, every finished pick graded and
+    every started pick's close read. Prints the lines and rewrites <season>/postseason/health.md."""
+    from . import health as h
+
+    post = config.ROOT / str(season) / "postseason"
+    rows = h.check(_con(), season, post)
+    h.write(rows, post / "health.md", pd.Timestamp.now(tz="UTC"))
+    for r in rows:
+        typer.echo(f"{r['status']:>7}  {r['check']}: {r['detail']}")
+
+
+@app.command("venue-score")
+def venue_score(season: int = typer.Option(2026, help="Season."),
+                read: bool = typer.Option(False, help="The one read of R005, refused before the title game is final.")):
+    """R005, the model against Kalshi's midpoint on every saved quote. Without --read: counts only (markets, games,
+    how many disagree by 3 points, how many have settled), never an outcome."""
+    from . import venue_score as vs
+
+    con = _con()
+    if not read:
+        el = vs.eligible(vs.load_quotes(season=season), vs.kickoffs(con, season))
+        c = vs.counts(el, vs.settlements(keep=set(vs.load_quotes(season=season).market_id)))
+        typer.echo(f"R005, running, not read: {c['markets']} markets on {c['games']} games qualify; "
+                   f"{c['disagree_markets']} markets on {c['disagree_games']} games disagree by 3 points or more; "
+                   f"{c['settled_markets']} of those on {c['settled_games']} games have settled. Verdict: {c['verdict']}.")
+        return
+    out = vs.read(con, season)
+    typer.echo(json.dumps({k: v for k, v in out.items() if k != "calibration"}, indent=2, default=str))
+    typer.echo(out["calibration"].to_string(index=False))
+
+
+@app.command("ledger-check")
+def ledger_check():
+    """Git only, no database: every live pick, sandbox pick and close is unchanged since its first commit, and
+    every registered rule's text above its amendments is unchanged. Exits 1 on an error (CI runs this)."""
+    from . import ledger_check as lc
+
+    findings = lc.run(config.ROOT)
+    for f in findings:
+        typer.echo(f"{f['severity']:>7}  {f['check']} ({f['n']}): {f['detail']}" + (f" | {f['examples']}" if f["examples"] else ""))
+    if any(f["severity"] == "error" for f in findings):
+        raise typer.Exit(1)
+
+
+@app.command("load-quotes")
+def load_quotes():
+    """Load the tracked quote files (data/quotes/) into venue_quotes; captures already there are skipped."""
+    from . import gameday as gd
+
+    typer.echo(f"loaded {gd.load_quotes(_con())} quotes")
+
+
+@app.command()
 def gaps(season: int = typer.Option(2026)):
     """Books vs Polymarket US at kickoff on every settled game: who was right, by size of gap
     (reports/gaps_<date>.md; pre-registered in cfbmodel.gaps)."""
@@ -315,6 +408,42 @@ def check(season: int = typer.Option(...)):
         return
     typer.echo(found.to_string(index=False))
     if (found.severity == "error").any():
+        raise typer.Exit(1)
+
+
+@app.command()
+def audit(season: int = typer.Option(...), github: bool = typer.Option(True, help="read GitHub's push times"),
+          report: bool = typer.Option(True, help="write reports/audit_<date>.md")):
+    """Leak and timing audit before a backtest or live record is trusted: twin games, stamps before
+    kickoff (live picks by GitHub's push clock), walk-forward, and whether any input predicts what the
+    close missed (reports/audit_<date>.md; exits 1 on an error)."""
+    from . import audit as au
+
+    s = config.settings()["backtest"]
+    seasons = sorted(set(s["seasons"]) | {season})
+    res = au.run(_con(), seasons, season, config.ROOT, config.ROOT / "data" / "models" / "params.json", github)
+    typer.echo(res["findings"].drop(columns="examples").to_string(index=False))
+    if report:
+        path = au.write_report(res, config.REPORTS_DIR / f"audit_{pd.Timestamp.now(tz='UTC'):%Y-%m-%d}.md")
+        typer.echo(f"wrote {path.relative_to(config.ROOT)}")
+    if (res["findings"].severity == "error").any():
+        raise typer.Exit(1)
+
+
+@app.command()
+def review(season: int = typer.Option(...), venues: bool = typer.Option(True, help="read venue settlements"),
+           report: bool = typer.Option(True, help="write reports/review_<date>.md")):
+    """Reviewer: recompute the README record from the rows, regrade every pick from the final score, and check
+    each venue pick against the venue's own settlement (reports/review_<date>.md; exits 1 on a mismatch)."""
+    from . import review as rv
+
+    res = rv.run(_con(), season, config.ROOT, venues)
+    typer.echo(res["findings"].drop(columns="examples").to_string(index=False))
+    typer.echo(res["record"].to_string(index=False))
+    if report:
+        path = rv.write_report(res, config.REPORTS_DIR / f"review_{pd.Timestamp.now(tz='UTC'):%Y-%m-%d}.md")
+        typer.echo(f"wrote {path.relative_to(config.ROOT)}")
+    if (res["findings"].severity == "error").any():
         raise typer.Exit(1)
 
 

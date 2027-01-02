@@ -6,7 +6,9 @@ __pycache__/
 data/raw/
 data/*.duckdb
 data/*.duckdb.wal
-data/models/
+data/models/*
+!data/models/*.json
 reports/*.png
 reports/*.csv
+!reports/trials.csv
 reports/*.json

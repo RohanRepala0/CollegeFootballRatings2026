@@ -19,7 +19,8 @@ flowchart TB
 ```
 
 The weekly signals and season record are in [`2026/`](2026/README.md). How the data moves from source to signal, with
-more detailed diagrams: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+more detailed diagrams: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). **Every step of the current process**, from
+inputs to posting, closes, sandbox lanes, health and the audit: [`docs/PROCESS.md`](docs/PROCESS.md).
 
 ## NIL compensation data
 
@@ -117,6 +118,13 @@ cfb bracket --season 2026                 # playoff fair odds vs Kalshi futures:
 cfb venues --season 2026                  # shop each winner price across Kalshi and Polymarket US: venues.md, polymarket.csv
 cfb gaps                                  # books vs Polymarket US at kickoff, by size of gap (reports/gaps_<date>.md)
 cfb check --season 2026                   # count, twins, blanks: data checks before the model (exit 1 on an error)
+cfb gameday --season 2026                 # price Kalshi + Polymarket US once, post both, grade, save quotes
+cfb review --season 2026                  # recompute the README record from the rows; check grades against Kalshi and Polymarket US
+cfb audit --season 2026                   # leaks and timing: every live pick pushed before kickoff, no input that knows the result
+cfb health --season 2026                  # health lights: inputs fresh, runs on time, kickoffs, grades, closes
+cfb venue-score --season 2026             # R005 counts: model vs Kalshi's midpoint (outcome read once, after the title game)
+cfb ledger-check                          # git only: posted rows unchanged since first commit, rules unedited (CI runs it)
+cfb load-quotes                           # put the tracked quote files (data/quotes/) back in the database
 cfb status                                # row counts, CFBD calls this month
 cfb ingest-csc --fresh                    # CSC NIL Go + revenue-share percentiles (see below)
 ```
@@ -138,6 +146,58 @@ git add 2026 && git commit -m "2026 week 8 picks" && git push   # the commit tim
 # after the games
 uv run cfb backfill-cfbd --season 2026 --fresh && uv run cfb publish --season 2026 --week 8   # adds results
 ```
+
+## Bowl season routine
+
+`scripts/gameday.sh` runs at 8:41 AM and 3:41 PM ET on game days (and the day or two before each
+round) through the title game:
+
+1. It refreshes scores, lines and projections.
+2. It stops if `cfb check` finds an error.
+3. It prices Kalshi and Polymarket US, posts any new frozen pick to `2026/postseason/kalshi.csv` or
+   `polymarket.csv`, and grades what finished.
+   A pick is posted only on a kickoff ESPN's scoreboard confirms (within 15 minutes of CFBD's); a held game is
+   priced again next run.
+4. It saves every quote to `data/quotes/2026/`, so the time from posting to kickoff can be studied later. It logs
+   the sandbox lanes at the same prices (`sandbox.csv`, `sandbox.md`), reads each started pick's closing price
+   (`closes.csv`) and writes the health lights (`health.md`).
+5. `cfb review` recomputes the README's record from the pick files, regrades every pick from the final
+   score, and checks each venue pick against the venue's own settlement (Kalshi's result and the number it
+   settled on; Polymarket US's resolution).
+6. `cfb audit` checks that every live pick reached GitHub before kickoff (GitHub's push time, a clock this
+   repository does not control), that no model input predicts what the closing line missed, that no posted row
+   changed since its first commit, and that no registered rule was edited above its amendments.
+
+Every pull request runs the tests, a lint and the ledger check in CI (`.github/workflows/tests.yml`).
+
+Each run is committed and pushed, and the commit time is the posting record. The database is not in
+git; a machine without it rebuilds it first with `scripts/rebuild_db.sh` (about 30 CFBD calls).
+
+## How results are judged
+
+Working rules for anyone, person or agent, are in [CLAUDE.md](CLAUDE.md), adapted from Kitty Research
+Lab's Agent School (MIT). In short:
+
+- An idea is written in [rules/](rules/) and pushed before the data that judges it is looked at.
+  [R001](rules/R001_live_venue_picks.md) registers the live Kalshi and Polymarket US rule: it needs 1,000
+  graded picks before it gets a verdict, so a bowl season reads TOO FEW.
+- The deciding measure is points past the number, with win-loss and units beside it, and every record
+  shows how often luck alone does as well.
+- [R002](rules/R002_bowl_ratings_spreads.md) and [R003](rules/R003_bowl_ratings_totals.md) found no edge for
+  SP+ and FEI against the close in non-playoff bowl games, where opt-outs and portal departures make
+  season-long ratings stale ([report](reports/bowl_ratings_2026-12-29.md)). So non-playoff bowl spreads and
+  totals are priced from the market alone (`src/cfbmodel/bowls.py`); playoff games and the regular season
+  keep the blend.
+- Bowl news (opt-outs, portal, injuries, coaching changes) is logged as dated, read-only leads in
+  [2026/postseason/leads.md](2026/postseason/leads.md). It never changes a pick.
+- [R004](rules/R004_closing_line_value.md) (closing-line value), [R005](rules/R005_model_vs_venue.md) (the
+  model against Kalshi's midpoint) and [R006](rules/R006_sandbox_lanes.md) (sandbox lanes and the promotion gate)
+  were registered Dec 29 and are read once, after the title game. Until then they show counts and running
+  figures labelled "running, not read".
+- Every test, failed ones included, is a line in [reports/trials.csv](reports/trials.csv).
+- `cfb audit` ([latest](reports/audit_2026-12-28.md)) and `cfb review` ([latest](reports/review_2026-12-28.md))
+  run after every game-day run. Skills for agents are in `.claude/skills/`: `leak-audit`,
+  `review-a-result`, `register-a-rule` and `bowl-news-leads`.
 
 ## Conventions
 

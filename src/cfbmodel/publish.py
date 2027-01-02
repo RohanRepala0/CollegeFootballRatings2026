@@ -21,6 +21,7 @@ spreads at the book's price, totals at -110.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -28,7 +29,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
-from . import config
+from . import config, review
 from .backtest import BacktestConfig
 from .conventions import american_to_decimal, bet_outcome
 from .db import utcnow
@@ -215,6 +216,12 @@ def _record_line(b: pd.DataFrame) -> str:
     return f"{w}–{l}{f'–{p}' if p else ''}, {g.units.sum():+.2f} units"
 
 
+def _record_row(label: str, b: pd.DataFrame, sc: pd.DataFrame) -> str:
+    st = review.summary(b, sc)
+    return (f"| {label} | {len(b)} | {_record_line(b)} | {review.past_number_cell(st)} | "
+            f"{review.luck_cell(st)} |")
+
+
 def _week_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, week: int) -> str:
     posted = pd.Timestamp(bets.posted_at.iloc[0]) if len(bets) else None
     parts = [f"# {season} · Week {week}\n"]
@@ -336,10 +343,26 @@ def cfp_round(note: str) -> str | None:
 
 
 def _bowl(note: str) -> str:
-    """'College Football Playoff Quarterfinal at the Vrbo Fiesta Bowl' -> 'Vrbo Fiesta Bowl'."""
+    """'College Football Playoff Quarterfinal at the Vrbo Fiesta Bowl' -> 'Vrbo Fiesta Bowl';
+    '... at the Rose Bowl Game Pres. by Prudential' -> 'Rose Bowl'."""
     if " at the " in (note or ""):
-        return note.split(" at the ", 1)[1].replace(" Presented by Prudential", "")
+        return re.sub(r"(\s+Game)?\s+(Presented|Pres\.) by .*$", "", note.split(" at the ", 1)[1])
     return note or ""
+
+
+def _bowl_history_frozen(con, cp: BacktestConfig, season: int, root: Path | None = None) -> list[str]:
+    """The past-bowls table, computed once and kept in reports/bowl_history_<season>.md: it covers
+    seasons that are over, so re-running it only costs minutes, and a database rebuilt from the sources
+    (whose old lines can be revised) must not quietly change published numbers. Delete the file to
+    recompute it."""
+    path = (root or config.ROOT) / "reports" / f"bowl_history_{season}.md"
+    if path.exists():
+        return path.read_text().split("\n")
+    rows = _bowl_history(con, cp, season)
+    if rows:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(rows))
+    return rows
 
 
 def _bowl_history(con, cp: BacktestConfig, season: int) -> list[str]:
@@ -384,14 +407,29 @@ def _kalshi_md(k: pd.DataFrame | None) -> list[str]:
              "at most one margin and one total pick per game. The model is the sportsbook consensus blended with the "
              "sources, so an edge here mostly means Kalshi prices the game differently from the books. Graded at the "
              "price posted, 1 unit risked per pick. Not backtested on Kalshi's own price history.\n",
-             "| Kickoff | Game | Bet | Kalshi contract | Ask | Model | EV | Posted | Result |",
-             "|---|---|---|---|---:|---:|---:|---|---|"]
+             "| Kickoff | Game | Bet | Kalshi contract | Ask | Model | EV | Posted | Close | CLV | Result |",
+             "|---|---|---|---|---:|---:|---:|---|---:|---:|---|"]
+    has_clv = "clv" in k
     for r in k.sort_values("kickoff").itertuples():
         res = {"win": "✅ W", "loss": "❌ L"}.get(r.result, "pending")
         res = f"{res} ({r.units:+.2f}) · {r.final}" if r.result else res
+        close = f"{r.close * 100:.1f}¢" if has_clv and pd.notna(r.close) else "—"
+        clv = f"{r.clv * 100:+.1f}¢" if has_clv and pd.notna(r.clv) else "—"
         parts.append(f"| {_et(r.kickoff)} | {r.game} | **{r.bet}** | {r.side.upper()} on '{r.contract}' | "
-                     f"{r.ask * 100:.0f}¢ | {r.model:.1%} | {r.ev:+.1%} | {_et(r.posted_at)} | {res} |")
+                     f"{r.ask * 100:.0f}¢ | {r.model:.1%} | {r.ev:+.1%} | {_et(r.posted_at)} | {close} | {clv} | {res} |")
     parts.append(f"\n**Kalshi picks:** {_record_line(k)}\n")
+    if has_clv:
+        from .evidence import mean_se
+
+        c = k[k.clv.notna()]
+        if len(c):
+            m, se = mean_se(c.clv, c.game_id)
+            parts.append(f"**Closing-line value** (rule [R004](../../rules/R004_closing_line_value.md); running, not "
+                         f"read: TOO FEW until 30 picks with a close on 10 games): {len(c)} picks on "
+                         f"{c.game_id.nunique()} games, mean {m * 100:+.1f}¢ ± {1.96 * se * 100:.1f}¢; "
+                         f"{int((c.clv > 0).sum())} of {len(c)} beat the close. **Close** is Kalshi's mid for our side "
+                         "in the minute before kickoff; **CLV** is the close minus the ask paid. Paper lanes run beside "
+                         "these picks at the same prices: [sandbox.md](sandbox.md).\n")
     old_ml = k[(k.market == "winner") & (k.get("anchor", pd.Series("model", index=k.index)).fillna("model") == "model")]
     if len(old_ml):
         parts.append(f"Re-check (Dec 25): the {len(old_ml)} moneyline picks above were priced off the spread through "
@@ -402,8 +440,62 @@ def _kalshi_md(k: pd.DataFrame | None) -> list[str]:
     return parts
 
 
+MOVE_FLAG = 0.05   # fair value down 5 points or more since posting: the size of move an opt-out or injury makes
+
+
+def since_posting(con: duckdb.DuckDBPyConnection, picks: pd.DataFrame | None, venue: str, now) -> pd.DataFrame:
+    """Open posted picks next to the venue's latest saved quote for the same contract and side
+    (`venue_quotes`). Read-only: a posted pick is never changed; this shows whether the market moved."""
+    cols = ["venue", "kickoff", "game", "bet", "ask", "model", "ask_now", "fair_now", "captured_at"]
+    if picks is None or picks.empty:
+        return pd.DataFrame(columns=cols)
+    now = pd.Timestamp(now).tz_convert("UTC")
+    p = picks.copy()
+    p["kickoff"] = pd.to_datetime(p.kickoff, utc=True)
+    open_ = p.result.fillna("").astype(str).str.strip() == ""      # grade() writes "" for an ungraded pick
+    p = p[(p.status == "posted") & open_ & (p.kickoff > now)]
+    if p.empty:
+        return pd.DataFrame(columns=cols)
+    ids = sorted(set(p.ticker.astype(str)))
+    q = con.execute(f"""SELECT market_id, side, ask, fair, captured_at FROM venue_quotes WHERE venue = ?
+                        AND market_id IN ({', '.join('?' * len(ids))})""", [venue, *ids]).df()
+    if len(q):
+        q = q.sort_values("captured_at").groupby(["market_id", "side"]).tail(1)
+        q = q.rename(columns={"market_id": "ticker", "ask": "ask_now", "fair": "fair_now"})
+    else:
+        q = pd.DataFrame(columns=["ticker", "side", "ask_now", "fair_now", "captured_at"])
+    out = p.assign(ticker=p.ticker.astype(str)).merge(q, on=["ticker", "side"], how="left").assign(venue=venue)
+    return out[cols]
+
+
+def _since_posting_md(sp: pd.DataFrame | None) -> list[str]:
+    if sp is None or sp.empty:
+        return []
+    parts = ["## Open venue picks since posting\n",
+             "Each open pick next to the venue's latest quote for the same contract, saved by the run that wrote this "
+             "page. A posted pick is never changed: this only shows whether the market has moved since. **Check news** "
+             f"marks a fair value down {MOVE_FLAG * 100:.0f} points or more, the size of move an opt-out or injury "
+             "makes; see [leads.md](leads.md). Since Dec 29 non-playoff bowl spreads and totals are priced from the "
+             "market alone (rules R002 and R003), so on those part of a change can be the method, not news.\n",
+             "| Kickoff | Game | Venue | Bet | Posted: ask · fair | Latest: ask · fair | Fair since posting | |",
+             "|---|---|---|---|---:|---:|---:|---|"]
+    names = {"kalshi": "Kalshi", "polymarket": "Polymarket US"}
+    for r in sp.sort_values(["kickoff", "game"]).itertuples():
+        if pd.isna(r.fair_now):
+            latest, change, flag = "no quote", "—", ""
+        else:
+            d = float(r.fair_now) - float(r.model)
+            latest = f"{float(r.ask_now) * 100:.0f}¢ · {float(r.fair_now):.1%}"
+            change, flag = f"{d * 100:+.1f} pts", ("**Check news**" if d <= -MOVE_FLAG else "")
+        parts.append(f"| {_et(r.kickoff)} | {r.game} | {names.get(r.venue, r.venue)} | **{r.bet}** | "
+                     f"{float(r.ask) * 100:.0f}¢ · {float(r.model):.1%} | {latest} | {change} | {flag} |")
+    parts.append("")
+    return parts
+
+
 def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes: dict[int, str],
-                       history: list[str], kalshi: pd.DataFrame | None = None) -> str:
+                       history: list[str], kalshi: pd.DataFrame | None = None,
+                       open_picks: pd.DataFrame | None = None) -> str:
     parts = [f"# {season} · Postseason\n",
              "Bowls and the College Football Playoff. Games that had not kicked off when they were first written here "
              "are **live** (posted before kickoff); games that had already started are **backtest** (same rules, "
@@ -443,7 +535,11 @@ def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes:
                      "[playoff.md](playoff.md), with an interactive odds-and-edges board in [dashboard.html](dashboard.html) "
                      "and posted futures in [futures.csv](futures.csv) (`cfb bracket`). Each winner price shopped "
                      "across Kalshi and Polymarket US: [venues.md](venues.md), with Polymarket US picks in "
-                     "[polymarket.csv](polymarket.csv) (`cfb venues`).\n")
+                     "[polymarket.csv](polymarket.csv) (`cfb venues`). Paper lanes at the same Kalshi prices, read "
+                     "with the promotion gate: [sandbox.md](sandbox.md). Closing prices: [closes.csv](closes.csv). "
+                     "Each run's checks: [health.md](health.md) and [kickoffs.csv](kickoffs.csv) (a pick is posted "
+                     "only on a kickoff ESPN confirms). How every step works: "
+                     "[docs/PROCESS.md](../../docs/PROCESS.md).\n")
     parts += ["## Signals\n", "1 unit each. Totals at −110 at the O/U in SP+'s postseason sheet (posted by Dec 10); "
               "spreads at the listed book's current number. **Now** is the best current number at your books (DraftKings "
               "via CFBD) when the row was written and the same bet's EV there: the record grades every signal at its "
@@ -468,6 +564,7 @@ def _postseason_readme(bets: pd.DataFrame, rt: pd.DataFrame, season: int, notes:
     else:
         parts.append("No signals yet: nothing cleared the +2% EV bar.\n")
     parts += _kalshi_md(kalshi)
+    parts += _since_posting_md(open_picks)
     parts += history
     parts.append(f"## Ratings\n\nEvery postseason game's line, model line and win probability: [ratings.md](ratings.md) · "
                  f"[ratings.csv](ratings.csv) ({len(rt)} games).\n")
@@ -545,15 +642,24 @@ def publish_postseason(con: duckdb.DuckDBPyConnection, cfg: BacktestConfig, seas
         kalshi["kickoff"] = pd.to_datetime(kalshi.kickoff, utc=True)
         kalshi = grade(kalshi, con)
         kalshi.reindex(columns=COLS).to_csv(k_path, index=False)
+        from .closes import read as read_closes
+        from .closes import with_clv
+
+        kalshi = with_clv(kalshi, read_closes(out / "closes.csv"), "kalshi")
     p_path = out / "polymarket.csv"
+    poly = None
     if p_path.exists():
         from .kalshi import COLS, grade
 
         poly = pd.read_csv(p_path, keep_default_na=False, na_values=[""], float_precision="round_trip")
         if len(poly):
-            grade(poly, con).reindex(columns=COLS).to_csv(p_path, index=False)
+            poly = grade(poly, con)
+            poly.reindex(columns=COLS).to_csv(p_path, index=False)
+    open_picks = pd.concat([since_posting(con, kalshi, "kalshi", now), since_posting(con, poly, "polymarket", now)],
+                           ignore_index=True)
     (out / "README.md").write_text(_postseason_readme(bets, rt, season, notes,
-                                                      _bowl_history(con, cp, season) if history else [], kalshi))
+                                                      _bowl_history_frozen(con, cp, season, root) if history else [],
+                                                      kalshi, open_picks))
     return out
 
 
@@ -576,6 +682,9 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
     posted, backfilled = everything[everything.status == "posted"], everything[everything.status == "backfilled"]
     k_path = sdir / POST_DIR / "kalshi.csv"
     kal = pd.read_csv(k_path, keep_default_na=False, na_values=[""]) if k_path.exists() else pd.DataFrame()
+    pm_path = sdir / POST_DIR / "polymarket.csv"
+    pmk = pd.read_csv(pm_path, keep_default_na=False, na_values=[""]) if pm_path.exists() else pd.DataFrame()
+    sc = review.scores(con, season)
     real = real_bets(con, season)
     real_line = "none logged yet" if real.empty else _record_line(real.rename(columns={"profit": "units"}))
     charts = season_charts(allb, sdir / "charts", season) if len(allb) else []
@@ -583,12 +692,18 @@ def publish_season_index(con: duckdb.DuckDBPyConnection, season: int, root: Path
              "Weekly ratings and signals from SP+ and BCF Toys FEI projections blended with the betting market. Each "
              "week folder holds that week's signals (README.md, bets.csv) and the model's ratings for every game "
              "(ratings.md, ratings.csv).\n",
-             "## Record\n", "| | Signals | Record |", "|---|---:|---|",
-             f"| Live, posted before kickoff | {len(posted)} | {_record_line(posted)} |",
-             f"| Backtest, out-of-sample | {len(backfilled)} | {_record_line(backfilled)} |",
-             *([f"| Kalshi picks, live ([postseason](postseason/)) | {len(kal)} | {_record_line(kal)} |"]
-               if len(kal) else []),
-             f"| Real bets logged (`cfb log-bet`) | {len(real)} | {real_line} |\n"]
+             "## Record\n", "| | Signals | Record | Points past the number | Luck did as well |",
+             "|---|---:|---|---:|---:|",
+             _record_row("Live, posted before kickoff", posted, sc),
+             _record_row("Backtest, out-of-sample", backfilled, sc),
+             *([_record_row("Kalshi picks, live ([postseason](postseason/))", kal, sc)] if len(kal) else []),
+             *([_record_row("Polymarket US picks, live ([postseason](postseason/))", pmk, sc)] if len(pmk) else []),
+             f"| Real bets logged (`cfb log-bet`) | {len(real)} | {real_line} | | |\n",
+             "Points past the number: the average points each graded pick cleared (+) or missed (-) its line by, "
+             "with a 95% range; steadier than a win-loss record on a small sample. Luck did as well: how often a "
+             "bettor with no edge, buying the same picks at the same prices, made at least as many units (20,000 "
+             "runs); under 5% would be hard to put down to luck. Both are recomputed by `cfb review`, which also "
+             "checks every venue pick against the venue's own settlement.\n"]
     parts += _season_status(con, season, weeks)
     parts += [picture(f"charts/{c}", f"{season} {c} units") for c in charts]
     parts += ["Live signals are frozen when posted and graded at the price shown. Backtest weeks apply the same rules "

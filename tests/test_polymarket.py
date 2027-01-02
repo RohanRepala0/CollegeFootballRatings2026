@@ -152,3 +152,19 @@ def test_shop_picks_the_cheaper_venue():
     assert len(s) == 1 and s.best.iloc[0] == "polymarket" and s.fair_from.iloc[0] == "moneyline"
     assert s.api_ev.iloc[0] == pytest.approx(0.45 / 0.415 - 1)
     assert not np.isnan(s.kalshi.iloc[0])
+
+
+def test_an_unreadable_book_falls_back_to_listed_prices_and_never_posts(con, monkeypatch):
+    import httpx
+
+    _games(con)
+
+    def throttled(slug, client=None):
+        raise httpx.HTTPStatusError("429", request=httpx.Request("GET", "https://x"), response=httpx.Response(429))
+
+    monkeypatch.setattr(pm, "top_of_book", throttled)
+    monkeypatch.setattr(pm.time, "sleep", lambda s: None)
+    priced = pm.price_open(con, 2026, pd.Timestamp("2026-12-25T00:00Z"), events=[_event()])
+    yes, no = (priced[priced.side == s].iloc[0] for s in ("yes", "no"))
+    assert (yes.ask, no.ask) == (0.46, 0.545) and priced.depth.isna().all()   # 1 - 0.455 bid
+    assert k.picks(priced.assign(ev=0.5, edge=0.2)).empty

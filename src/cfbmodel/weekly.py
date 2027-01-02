@@ -9,7 +9,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
-from . import config
+from . import bowls, config
 from .backtest import BacktestConfig, backtest_frame, distribution_frame
 from .blend import combine, fit_alpha, fit_weights, point_in_time_projections, source_matrix
 from .distribution import select as dist_select
@@ -53,7 +53,7 @@ def load_production() -> tuple[dict, MarginDistribution]:
 
 def bet_card(con: duckdb.DuckDBPyConnection, season: int, week: int, params: dict, dist: MarginDistribution,
              books: list[str] | None = None, rules: StakingRules | None = None,
-             season_type: str = "regular") -> pd.DataFrame:
+             season_type: str = "regular", market_only: set[int] | None = None) -> pd.DataFrame:
     """One row per (game, side) for the week's games that have a market line.
 
     Reference market: sharp fair line from 'bet' snapshots if captured, else the
@@ -63,6 +63,7 @@ def bet_card(con: duckdb.DuckDBPyConnection, season: int, week: int, params: dic
     is a CFBD provider) is priced at that line, at -110 since CFBD carries no spread
     prices. With no book line at all, the side is priced at the reference line at -110.
     `status` marks games that are final or had started when the card was built.
+    Non-playoff bowl games (`bowls.market_only_ids`, rules R002) are priced from the market alone.
     """
     rules = rules or StakingRules.from_settings()
     books = [b.lower() for b in (books if books is not None else default_books())]
@@ -85,6 +86,7 @@ def bet_card(con: duckdb.DuckDBPyConnection, season: int, week: int, params: dic
     cfbd_lines = cfbd_lines.assign(book=cfbd_lines.provider.str[5:].str.lower())
     cfbd_lines = cfbd_lines[cfbd_lines.book.isin(books)]
     now = pd.Timestamp.now(tz="UTC")
+    mo = market_only if market_only is not None else bowls.market_only_ids(con, season, season_type)
 
     rows = []
     for g in games.itertuples():
@@ -92,7 +94,8 @@ def bet_card(con: duckdb.DuckDBPyConnection, season: int, week: int, params: dic
             continue
         mkt = float(ref.loc[g.game_id, "mkt_margin"])
         f = float(F.get(g.game_id, np.nan))
-        M = mkt if np.isnan(f) else params["alpha"] * mkt + (1 - params["alpha"]) * f
+        alone = int(g.game_id) in mo
+        M = mkt if (np.isnan(f) or alone) else params["alpha"] * mkt + (1 - params["alpha"]) * f
         pmf = dist.pmf(M)
         offers = [(b.provider, float(b.home_spread), b.spread_price_home, b.spread_price_away)
                   for b in bet_lines[bet_lines.game_id == g.game_id].itertuples() if pd.notna(b.home_spread)]
@@ -118,6 +121,7 @@ def bet_card(con: duckdb.DuckDBPyConnection, season: int, week: int, params: dic
                 if g.game_id in matrix.index else "",
                 "F": round(f, 1) if not np.isnan(f) else None, "mkt_margin": round(mkt, 2),
                 "market_source": ref.loc[g.game_id, "market_source"], "model_margin": round(M, 2),
+                "market_only": alone,
                 "home_ml_prob": round(moneyline_prob(pmf), 3), "side": side, "priced_at": where,
                 "books_checked": ",".join(w for _, w in quotes),
                 "line": pr.line, "price": pr.american, "p_win": round(pr.p_win, 4), "p_push": round(pr.p_push, 4),

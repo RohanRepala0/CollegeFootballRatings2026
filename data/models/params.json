@@ -1,0 +1,20 @@
+{
+  "distribution": "nfelo_mixture",
+  "distribution_metric": "cover",
+  "weights": {
+    "bcftoys": 0.31738200985200793,
+    "sp_plus": 0.6826179901479921
+  },
+  "alpha": 0.9559303981239545,
+  "beta": 0.04406960187604545,
+  "beta_se": 0.06503012823313462,
+  "alpha_n": 3725,
+  "alpha_is_default": false,
+  "seasons": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ]
+}
